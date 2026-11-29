@@ -37,7 +37,7 @@ Options:
   --no-fallback       don't re-run a refused turn on another model
   -h, --help          show this help
 
-Needs ANTHROPIC_API_KEY (in .env or the environment). Each run costs money.`;
+Needs ANTHROPIC_API_KEY (in .env.local, .env or the environment). Each run costs money.`;
 
 export interface CliOptions {
 	readonly question: string;
@@ -113,7 +113,7 @@ function parse(argv: readonly string[]) {
 /** The message shown when no API key is set: what to do, not a stack trace. */
 export const MISSING_KEY_MESSAGE = [
 	"ANTHROPIC_API_KEY is not set.",
-	"Copy .env.example to .env and add your key, or export ANTHROPIC_API_KEY.",
+	"Copy .env.example to .env.local (or .env) and add your key, or export ANTHROPIC_API_KEY.",
 	"The server and `pnpm test` don't need a key; only `pnpm triage` and `pnpm eval` do.",
 ].join("\n");
 

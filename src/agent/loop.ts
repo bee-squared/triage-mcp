@@ -320,7 +320,7 @@ function tokenUsage(usage: {
 
 function describeApiError(error: unknown): string {
 	if (error instanceof Anthropic.AuthenticationError) {
-		return "The Claude API rejected the API key. Check ANTHROPIC_API_KEY in .env.";
+		return "The Claude API rejected the API key. Check ANTHROPIC_API_KEY in .env.local or .env.";
 	}
 	if (error instanceof Anthropic.RateLimitError) {
 		return "The Claude API rate limit was hit, even after retries. Wait a minute and try again.";
