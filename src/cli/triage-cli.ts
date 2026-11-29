@@ -156,10 +156,13 @@ export function formatToolCall(call: ToolCallRecord, style: Style): string {
 	return `${String(call.index).padStart(2)}. ${call.name} ${style.dim(shown)} ${call.latency_ms} ms${failed}`;
 }
 
-/** The answer, then the tool calls, then run stats and the trace path. */
+/**
+ * The answer, then the tool calls, then run stats and the trace path
+ * (`null` when the trace couldn't be saved).
+ */
 export function formatReport(
 	trace: Trace,
-	tracePath: string,
+	tracePath: string | null,
 	style: Style,
 ): string {
 	const lines: string[] = [];
@@ -195,8 +198,8 @@ export function formatReport(
 				`${(trace.latency_ms / 1000).toFixed(1)} s`,
 			].join(" · "),
 		),
-		style.dim(`trace: ${tracePath}`),
 	);
+	if (tracePath !== null) lines.push(style.dim(`trace: ${tracePath}`));
 	return lines.join("\n");
 }
 
@@ -249,7 +252,16 @@ export async function main(
 	} finally {
 		await session.close();
 	}
-	const tracePath = await writeTrace(trace, options.traceDir);
+	// A failed save must not hide an answer the run already paid for.
+	let tracePath: string | null = null;
+	try {
+		tracePath = await writeTrace(trace, options.traceDir);
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : String(error);
+		io.stderr.write(
+			`${err.red(`Could not save the trace to ${options.traceDir}: ${reason}`)}\n`,
+		);
+	}
 	io.stdout.write(`\n${formatReport(trace, tracePath, out)}\n`);
 	return trace.status === "answered" ? 0 : 1;
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -158,6 +158,23 @@ describe("main", () => {
 		) as Trace;
 		expect(trace.status).toBe("answered");
 		expect(trace.tool_calls).toHaveLength(2);
+	});
+
+	it("still prints the answer when the trace can't be saved", async () => {
+		// A trace dir under a regular file: mkdir fails with ENOTDIR.
+		const blocker = join(traceDir, "not-a-dir");
+		await writeFile(blocker, "");
+		const api = scripted([answer("All healthy.")]);
+		const c = capture({ NO_COLOR: "1" }, () => api.createMessage);
+		const code = await main(
+			["--trace-dir", join(blocker, "traces"), "Anything wrong?"],
+			c.io,
+		);
+
+		expect(code).toBe(0);
+		expect(c.stdout()).toContain("All healthy.");
+		expect(c.stdout()).not.toContain("trace:");
+		expect(c.stderr()).toMatch(/Could not save the trace to .*not-a-dir/);
 	});
 
 	it("colors output on a terminal when NO_COLOR is unset", async () => {
