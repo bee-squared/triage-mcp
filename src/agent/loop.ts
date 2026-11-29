@@ -43,6 +43,16 @@ const SERVER_FALLBACK_MODELS = new Set([
 	"claude-opus-5",
 ]);
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+/**
+ * Refusal categories billed even when the model declined before any output.
+ * Others, and a `null` category, are free (refusals-and-fallback docs, as of
+ * September 2026; the list may change).
+ */
+const BILLED_REFUSAL_CATEGORIES = new Set<string>([
+	"bio",
+	"frontier_llm",
+	"reasoning_extraction",
+]);
 
 export interface RunOptions {
 	readonly question: string;
@@ -239,14 +249,14 @@ export function textOf(response: Message): string {
 /**
  * A turn's usage and cost. With a refusal fallback, `usage.iterations` splits
  * the tokens by the model that spent them, so each part is priced at its own
- * model's rates.
+ * model's rates. A refusal before any output costs nothing unless its
+ * category is billed; its tokens are still counted.
  */
 function turnRecord(
 	turn: number,
 	response: Message,
 	latencyMs: number,
 ): TurnRecord {
-	const usage = tokenUsage(response.usage);
 	const iterations = response.usage.iterations ?? [];
 	const priced = iterations.flatMap((it) =>
 		"model" in it && it.model
@@ -255,11 +265,33 @@ function turnRecord(
 	);
 	// Use the split only when every part names its model; otherwise price
 	// the total at the serving model's rates rather than drop tokens.
+	// Top-level usage covers only the attempt that produced the message, so
+	// with the split the turn's tokens are the sum of every attempt.
 	const parts =
 		priced.length > 0 && priced.length === iterations.length
 			? priced
-			: [{ model: response.model, usage }];
-	const costs = parts.map((p) => costUsd(p.model, p.usage));
+			: [{ model: response.model, usage: tokenUsage(response.usage) }];
+	const usage = parts.reduce<TokenUsage>(
+		(sum, p) => addUsage(sum, p.usage),
+		ZERO_USAGE,
+	);
+	// Each `fallback` block marks one declined attempt, in order; a final
+	// refusal names its category in `stop_details`.
+	const declined = response.content.flatMap((block) =>
+		block.type === "fallback" ? [block.trigger.category] : [],
+	);
+	if (response.stop_reason === "refusal") {
+		declined.push(response.stop_details?.category ?? null);
+	}
+	const costs = parts.map((p, i) => {
+		const category = declined[i];
+		// A refusal before any output is billed only in some categories.
+		const unbilled =
+			category !== undefined &&
+			p.usage.output_tokens === 0 &&
+			!BILLED_REFUSAL_CATEGORIES.has(category ?? "");
+		return unbilled ? 0 : costUsd(p.model, p.usage);
+	});
 	return {
 		turn,
 		model: response.model,

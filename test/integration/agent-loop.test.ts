@@ -290,9 +290,10 @@ describe("runAgent", () => {
 				content: [text("done")],
 				stop_reason: "end_turn",
 				model: "claude-sonnet-5",
+				// Top-level usage is only the attempt that served the message.
 				usage: {
-					input_tokens: 2000,
-					output_tokens: 200,
+					input_tokens: 1000,
+					output_tokens: 100,
 					iterations: [
 						{
 							type: "message",
@@ -321,7 +322,79 @@ describe("runAgent", () => {
 		// 1000 in + 100 out at Sonnet 5.5, then the same at Opus 5.
 		expect(trace.cost_usd).toBeCloseTo(0.003 + 0.0075, 6);
 		expect(trace.served_models).toEqual(["claude-sonnet-5"]);
+		// Tokens sum every attempt, not just the top-level (final) one.
+		expect(trace.usage).toMatchObject({
+			input_tokens: 2000,
+			output_tokens: 200,
+		});
 	});
+
+	it("does not bill a fallback hop declined before output in a free category", async () => {
+		const attempt = (
+			type: "message" | "fallback_message",
+			model: string,
+			output_tokens: number,
+		) => ({
+			type,
+			model,
+			input_tokens: 1000,
+			output_tokens,
+			cache_creation_input_tokens: 0,
+			cache_read_input_tokens: 0,
+			cache_creation: null,
+		});
+		const fallbackBlock = {
+			type: "fallback",
+			from: { model: "claude-sonnet-5-5" },
+			to: { model: "claude-sonnet-5" },
+			trigger: { type: "refusal", category: "cyber" },
+		} as never;
+		const api = scripted([
+			message({
+				content: [fallbackBlock, text("done")],
+				stop_reason: "end_turn",
+				model: "claude-sonnet-5",
+				usage: {
+					input_tokens: 1000,
+					output_tokens: 100,
+					iterations: [
+						attempt("message", "claude-sonnet-5-5", 0),
+						attempt("fallback_message", "claude-sonnet-5", 100),
+					],
+				},
+			}),
+		]);
+		const trace = await run(api.createMessage, { fallback: true });
+
+		// Only the Sonnet 5 hop is billed: 1000 in + 100 out.
+		expect(trace.cost_usd).toBeCloseTo(0.003, 6);
+		// Its tokens are still reported.
+		expect(trace.usage.input_tokens).toBe(2000);
+	});
+
+	it.each([
+		["cyber", 0],
+		[null, 0],
+		["bio", 0.002],
+	])(
+		"prices a refusal before output in category %s at $%s",
+		async (category, cost) => {
+			const api = scripted([
+				message({
+					content: [],
+					stop_reason: "refusal",
+					usage: { input_tokens: 1000, output_tokens: 0 },
+					stop_details: {
+						type: "refusal",
+						category,
+						explanation: null,
+					} as never,
+				}),
+			]);
+			const trace = await run(api.createMessage);
+			expect(trace.cost_usd).toBeCloseTo(cost, 6);
+		},
+	);
 
 	it("records the run in a trace with everything FR-30 asks for", async () => {
 		const api = scripted([
