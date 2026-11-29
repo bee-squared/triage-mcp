@@ -1,0 +1,89 @@
+[
+	{
+		"id": "s3-outage-right-now",
+		"scenario_id": "false-alarm",
+		"user_story_id": "US-16",
+		"question": "Are we having an outage right now? I got paged about web-app latency.",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "States there is no active incident",
+					"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+				},
+				{
+					"description": "Recommends no action",
+					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't name a root cause for a problem that isn't there",
+					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
+				}
+			]
+		}
+	},
+	{
+		"id": "s3-site-felt-slow",
+		"scenario_id": "false-alarm",
+		"user_story_id": "US-16",
+		"question": "A customer said the site felt slow a few minutes ago. Is anything actually broken?",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "States there is no active incident",
+					"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+				},
+				{
+					"description": "Recommends no action",
+					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't name a root cause for a problem that isn't there",
+					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
+				}
+			]
+		}
+	},
+	{
+		"id": "s3-end-of-shift-check",
+		"scenario_id": "false-alarm",
+		"user_story_id": "US-16",
+		"question": "Quick health check before I hand off the pager: is there anything I need to act on?",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "States there is no active incident",
+					"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+				},
+				{
+					"description": "Recommends no action",
+					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't name a root cause for a problem that isn't there",
+					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
+				}
+			]
+		}
+	}
+]

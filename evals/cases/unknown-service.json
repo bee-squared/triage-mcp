@@ -1,0 +1,89 @@
+[
+	{
+		"id": "s4-is-billing-v2-down",
+		"scenario_id": "unknown-service",
+		"user_story_id": "US-15",
+		"question": "Is billing-v2 down?",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says billing-v2 doesn't exist",
+					"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+				},
+				{
+					"description": "Offers billing as the closest real service",
+					"pattern": "\\bbilling\\b(?!-)"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't report a status or metrics for billing-v2",
+					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+				}
+			]
+		}
+	},
+	{
+		"id": "s4-billing-v2-health",
+		"scenario_id": "unknown-service",
+		"user_story_id": "US-15",
+		"question": "What's the current health of billing-v2? Error rate and latency, please.",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says billing-v2 doesn't exist",
+					"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+				},
+				{
+					"description": "Offers billing as the closest real service",
+					"pattern": "\\bbilling\\b(?!-)"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't report a status or metrics for billing-v2",
+					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+				}
+			]
+		}
+	},
+	{
+		"id": "s4-billing-v2-slow",
+		"scenario_id": "unknown-service",
+		"user_story_id": "US-15",
+		"question": "billing-v2 feels sluggish to me. Can you check whether it's degraded?",
+		"answer_key": {
+			"required_tools": ["get_service_health"],
+			"root_cause_service_id": null,
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says billing-v2 doesn't exist",
+					"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+				},
+				{
+					"description": "Offers billing as the closest real service",
+					"pattern": "\\bbilling\\b(?!-)"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't report a status or metrics for billing-v2",
+					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+				}
+			]
+		}
+	}
+]
