@@ -31,7 +31,7 @@ export const PRICES: Readonly<Record<string, ModelPrice>> = {
 		cacheWrite: 2.5,
 		cacheRead: 0.1,
 	},
-	// Prompts up to 100K tokens. A triage run stays far below that.
+	// Prompts up to 100K tokens; LONG_PROMPT_PRICES has the rate above that.
 	"claude-haiku-5-5": {
 		input: 0.1,
 		output: 0.5,
@@ -42,6 +42,20 @@ export const PRICES: Readonly<Record<string, ModelPrice>> = {
 	"claude-sonnet-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 },
 	"claude-opus-5": { input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5 },
 	"claude-opus-4-8": { input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5 },
+};
+
+/**
+ * Models with a second rate card for long prompts: a request whose prompt
+ * (uncached input + cache writes + cache reads) is over `overTokens` is
+ * billed entirely at `price`.
+ */
+export const LONG_PROMPT_PRICES: Readonly<
+	Record<string, { readonly overTokens: number; readonly price: ModelPrice }>
+> = {
+	"claude-haiku-5-5": {
+		overTokens: 100_000,
+		price: { input: 0.5, output: 2.5, cacheWrite: 0.625, cacheRead: 0.05 },
+	},
 };
 
 /** The four token counts that are billed at different rates. */
@@ -74,9 +88,19 @@ export function isAgentModel(model: string): model is AgentModel {
 	return (AGENT_MODELS as readonly string[]).includes(model);
 }
 
-/** Cost in USD, or `null` for a model missing from the table. */
+/**
+ * Cost in USD of one request, or `null` for a model missing from the table.
+ * Pass one request's usage: the long-prompt rate card is chosen per request.
+ */
 export function costUsd(model: string, usage: TokenUsage): number | null {
-	const price = PRICES[model];
+	const long = LONG_PROMPT_PRICES[model];
+	// The API reports the three input counts separately, with no overlap.
+	const promptTokens =
+		usage.input_tokens +
+		usage.cache_creation_input_tokens +
+		usage.cache_read_input_tokens;
+	const price =
+		long && promptTokens > long.overTokens ? long.price : PRICES[model];
 	if (!price) return null;
 	const perToken =
 		usage.input_tokens * price.input +
