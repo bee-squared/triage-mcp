@@ -211,6 +211,17 @@ describe("runAgent", () => {
 		]);
 	});
 
+	it("does not count a finished turn with no text as an answer", async () => {
+		const api = scripted([
+			message({ content: [thinking("sig-1")], stop_reason: "end_turn" }),
+		]);
+		const trace = await run(api.createMessage);
+
+		expect(trace.status).toBe("empty_answer");
+		expect(trace.final_text).toBe("");
+		expect(trace.stop_message).toMatch(/without writing an answer/);
+	});
+
 	it(`gives up after ${MAX_TURNS} requests that never finish`, async () => {
 		const api = scripted([message({ content: [], stop_reason: "pause_turn" })]);
 		const trace = await run(api.createMessage);

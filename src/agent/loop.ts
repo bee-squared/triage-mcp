@@ -152,8 +152,14 @@ export async function runAgent(options: RunOptions): Promise<Trace> {
 				block.type === "tool_use",
 		);
 		if (stop !== "tool_use" || uses.length === 0) {
-			status = "answered";
-			stopMessage = null;
+			// A finished turn with no text (e.g. only thinking) is not an answer.
+			if (finalText === "") {
+				status = "empty_answer";
+				stopMessage = "The model finished without writing an answer.";
+			} else {
+				status = "answered";
+				stopMessage = null;
+			}
 			break;
 		}
 

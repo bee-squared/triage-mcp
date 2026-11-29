@@ -15,6 +15,7 @@ export const DEFAULT_TRACE_DIR = ".traces";
 /** How a run ended. Only `answered` produced a final answer. */
 export type RunStatus =
 	| "answered"
+	| "empty_answer"
 	| "tool_cap"
 	| "refusal"
 	| "max_tokens"
