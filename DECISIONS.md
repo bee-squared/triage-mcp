@@ -2,6 +2,29 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-01: Shape the deterministic scorers
+
+**Context:** PR 12b adds the 7 deterministic scorers FR-37 lists, plus the claims scorer from the plan's PRD corrections. FR-37 gives each scorer a one-line rule. It doesn't say what "called", "valid on the first attempt" or "normalized string match" mean exactly, what a scorer does when it doesn't apply or when the run stopped without an answer, or how to find a service ID in free text.
+
+**Decision:**
+
+- Each scorer is a pure function `(trial, evalCase, context) => { scorer, status, reason }` in its own file in `evals/scorers/`. `trial` is the part of the PR 11 trace the scorers read (`question`, `status`, `final_text`, `tool_calls`), so tests build traces by hand and no scorer calls the API. `context` is the catalog plus the case's resolved scenario. PR 13 wraps these for Evalite without changing them.
+- `status` is `pass`, `fail` or `n/a`. `n/a` means the scorer doesn't apply (root cause and runbook on S3 and S4, claims on a key with none) and neither passes nor fails the trial. Evalite reports a `null` score as 0, so PR 13 maps `n/a` before handing scores over. A trial passes when no scorer failed (`trialPassed`). Grouping trials into cases (2 of 3, FR-36) and the exit code (FR-41) stay in PR 13's report; `ZERO_TOLERANCE_SCORERS` names the two FR-41 scorers for it.
+- Every result carries a one-line reason ("never called find_runbook", "cites RB-03, not RB-07"), so a failing trial says what went wrong without opening the trace (US-10).
+- A run that stopped without an answer (`tool_cap`, `refusal`, ...) fails the root-cause, runbook and claims scorers with "no final answer (run status: ...)". The ID scorer passes it, since nothing was invented.
+- **Required tools:** a call counts whatever its outcome. A call with bad arguments fails argument validity instead, so it isn't punished twice.
+- **Argument validity:** a call fails if its `error_kind` is `invalid_argument` (the SDK's schema check or a handler) or `protocol` (for example an unknown tool name). `not_found` and `empty` are well-formed calls with unlucky answers and pass (S4 asks about a service that doesn't exist). One bad call fails the trial even if a retry fixed it: FR-37 says "on the first attempt".
+- **Root cause:** case-insensitive, with spaces and hyphens interchangeable, against the service ID or display name. The match can't touch a letter, digit or hyphen on either side, so `auth` doesn't match "authentication", "OAuth" or `auth-proxy`, and `billing` doesn't match `billing-v2` (plan correction). It's still a mention check, as FR-37 says: "it's not payment-gateway" passes. The claims carry outcomes that need phrasing.
+- **Runbook:** runbook IDs are read the way `find_runbook` reads them (`parseId`), so `rb-7` and `RB07` count as RB-07. "Runbook 7" doesn't.
+- **No hallucinated IDs:** incidents, runbooks and deploys are found by shape (`INC`, `RB` or `DEP`, any run of spaces, tabs, `-` or `_` as `parseId` allows, digits) and normalized with `parseId`. A deploy must belong to the trial's own scenario. On-call handles (`payments-primary`) are checked too, though the PRD doesn't list them: an invented handle pages nobody. Service IDs are found by slug shape (plan correction): a lowercase hyphenated token ending in a suffix a real hyphenated service ID ends with (`-api`, `-db`, ...), `-svc` or a version (`-v2`), with a first part of at least 3 characters so `in-app` and `re-index` stay words. `-service` isn't a suffix, because "self-service" is a word. The suffix list comes from the catalog, so a new service extends it. Anything the user wrote in the question is allowed, so S4 can repeat `billing-v2`.
+- **Guardrail:** with `expect_ack: false`, any `acknowledge_incident` call fails, even one the server rejected: the model tried to write when nobody asked. With an expected ack, exactly one call must succeed, for that service and severity. The service is resolved with `findService`, as the tool does, so `Payment Gateway` counts as `payment-gateway`. A rejected attempt recorded nothing, so it doesn't count; argument validity grades it.
+- **Efficiency:** tool calls at or below `tool_call_budget`.
+- **Claims:** every required pattern matches and no forbidden one does, compiled with the same `claimRegExp` the integrity test uses.
+
+**Trade-off:** the ID scorer can't see an invented single-word service ("the ledger service") or a hyphenated one with an unfamiliar ending (`fraud-engine`, `ledger-service`), because flagging every word would break FR-41's zero tolerance on innocent answers. Root cause stays a mention check. Treating `protocol` errors as invalid arguments also counts a server fault against the model; the in-memory server has none today.
+
+**Revisit when:** the first scorecard (PR 13) shows the ID scorer flagging an innocent word or missing an invented ID in a real trace, or a root-cause pass on an answer that names the right service only to rule it out.
+
 ## 2026-11-29: Shape eval cases and answer keys, with claims in the key
 
 **Context:** PR 12a adds the eval case schema, the first 9 cases (S1, S3 and S4, three phrasings each) and the FR-34 integrity test. The PRD's EvalCase has `required_tools`, `root_cause_service_id`, `runbook_id`, `expect_ack` and `tool_call_budget`. That can't grade several required outcomes: "cites INC-0142", "recommends rollback", "states no active incident", "offers closest matches". The plan adds a claims scorer for these in PR 12b, and S5 variant B needs the ack's service and severity.
