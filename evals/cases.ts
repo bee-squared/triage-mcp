@@ -39,13 +39,21 @@ export const CASE_FILES = {
 export type CaseFileScenario = keyof typeof CASE_FILES;
 export type RawCases = Record<CaseFileScenario, unknown>;
 
-/** Record IDs that may appear literally inside a claim pattern. */
+/**
+ * Record IDs that may appear literally inside a claim pattern. Patterns match
+ * case-insensitively, so `inc-0142` counts as `INC-0142`: these shapes ignore
+ * case too, and found IDs are normalized before lookup (record IDs upper
+ * case, handles lower case).
+ */
 const ID_SHAPES = {
-	incident: /\bINC-\d{4}\b/g,
-	runbook: /\bRB-\d{2}\b/g,
-	deploy: /\bDEP-\d{4}\b/g,
-	handle: /\b[a-z]+-(?:primary|secondary)\b/g,
+	incident: /\bINC-\d{4}\b/gi,
+	runbook: /\bRB-\d{2}\b/gi,
+	deploy: /\bDEP-\d{4}\b/gi,
+	handle: /\b[a-z]+-(?:primary|secondary)\b/gi,
 } as const;
+
+const recordIds = (source: string, shape: RegExp): string[] =>
+	(source.match(shape) ?? []).map((id) => id.toUpperCase());
 
 interface Known {
 	readonly catalog: Catalog;
@@ -88,16 +96,17 @@ function checkClaimIds(
 		const path = `${at}[${j}].pattern`;
 		const unknown = (kind: string, id: string, where = "the fixtures") =>
 			report(path, `unknown ${kind} "${id}" (not in ${where})`);
-		for (const id of source.match(ID_SHAPES.incident) ?? []) {
+		for (const id of recordIds(source, ID_SHAPES.incident)) {
 			if (!known.incidents.has(id)) unknown("incident", id);
 		}
-		for (const id of source.match(ID_SHAPES.runbook) ?? []) {
+		for (const id of recordIds(source, ID_SHAPES.runbook)) {
 			if (!known.runbooks.has(id)) unknown("runbook", id);
 		}
-		for (const id of source.match(ID_SHAPES.deploy) ?? []) {
+		for (const id of recordIds(source, ID_SHAPES.deploy)) {
 			if (!deploys.has(id)) unknown("deploy", id, `scenario "${scenario?.id}"`);
 		}
-		for (const handle of source.match(ID_SHAPES.handle) ?? []) {
+		for (const match of source.match(ID_SHAPES.handle) ?? []) {
+			const handle = match.toLowerCase();
 			if (!known.handles.has(handle)) unknown("on-call handle", handle);
 		}
 	});

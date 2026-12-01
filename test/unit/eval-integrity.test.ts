@@ -271,6 +271,27 @@ describe("case integrity errors", () => {
 		]);
 	});
 
+	it("reads IDs in claim patterns case-insensitively, as the patterns match", () => {
+		const data = raw();
+		first(data["checkout-latency"]).answer_key.required_patterns = [
+			{
+				description: "known, lower case",
+				pattern: "\\binc-0142\\b|rb-07|dep-1001",
+			},
+			{ description: "known handle, mixed case", pattern: "Payments-Primary" },
+			{ description: "incident", pattern: "\\binc-9142\\b" },
+			{ description: "runbook", pattern: "rb-70" },
+			{ description: "deploy from another scenario", pattern: "dep-3001" },
+			{ description: "handle", pattern: "Billing-Primary" },
+		];
+		expect(issuesFor(data)).toEqual([
+			'evals/cases/checkout-latency.json: [0].answer_key.required_patterns[2].pattern: unknown incident "INC-9142" (not in the fixtures)',
+			'evals/cases/checkout-latency.json: [0].answer_key.required_patterns[3].pattern: unknown runbook "RB-70" (not in the fixtures)',
+			'evals/cases/checkout-latency.json: [0].answer_key.required_patterns[4].pattern: unknown deploy "DEP-3001" (not in scenario "checkout-latency")',
+			'evals/cases/checkout-latency.json: [0].answer_key.required_patterns[5].pattern: unknown on-call handle "billing-primary" (not in the fixtures)',
+		]);
+	});
+
 	it("rejects a case in the wrong file, with the wrong prefix or user story", () => {
 		const data = raw();
 		const c = first(data["false-alarm"]);
