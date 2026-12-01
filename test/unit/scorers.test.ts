@@ -351,11 +351,10 @@ describe("runbook", () => {
 	const ctx = contextFor(S1);
 
 	it("reads runbook IDs the way find_runbook does", () => {
-		expect(runbookIds("See rb-7, then RB07 and RB-07 again; RB-12.")).toEqual([
-			"RB-07",
-			"RB-12",
-		]);
-		expect(runbookIds("runbook 7, RB-123, ORB-07")).toEqual([]);
+		expect(
+			runbookIds("See rb-7, then RB07, RB 7 and RB - 07; RB__12."),
+		).toEqual(["RB-07", "RB-12"]);
+		expect(runbookIds("runbook 7, RB-123, ORB-07, RB\n7")).toEqual([]);
 	});
 
 	it("passes when the answer cites the key's runbook", () => {
@@ -396,11 +395,11 @@ describe("no hallucinated IDs", () => {
 	it("flags invented incidents, runbooks, deploys, handles and services", () => {
 		const r = scoreAnswer(
 			S1,
-			"See INC-9999 and RB-99. DEP-4242 caused it. Page billing-primary. The fraud-api and ledger-service are fine.",
+			"See INC-9999 and RB-99. DEP-4242 caused it. Page billing-primary. The fraud-api and ledger-svc are fine. Also INC 9998.",
 		);
 		expect(r.status).toBe("fail");
 		expect(r.reason).toBe(
-			"not in the fixtures: INC-9999 (incident), RB-99 (runbook), DEP-4242 (deploy), billing-primary (handle), fraud-api (service), ledger-service (service)",
+			"not in the fixtures: INC-9999 (incident), RB-99 (runbook), DEP-4242 (deploy), INC-9998 (incident), billing-primary (handle), fraud-api (service), ledger-svc (service)",
 		);
 	});
 
@@ -438,7 +437,7 @@ describe("no hallucinated IDs", () => {
 
 	it("ignores ordinary hyphenated words", () => {
 		const found = findIds(
-			"A follow-up re-index, an in-app banner, the on-call rota and a real-time check. Auth and billing are fine.",
+			"A follow-up re-index, an in-app banner, the on-call rota and a real-time check. Use the self-service portal. Auth and billing are fine.",
 			ctx1,
 		);
 		expect(found).toEqual([]);

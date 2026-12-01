@@ -18,15 +18,18 @@ import {
 // an innocent word.
 //
 // - Incidents, runbooks and deploys are found by shape (`INC-0142`, `rb-7`,
-//   `DEP1001`) and normalized like the tools read them. Deploys must belong
+//   `DEP1001`, `INC 142`) and normalized like the tools read them. Any run
+//   of spaces, tabs, `-` or `_` may follow the prefix, as `parseId` allows,
+//   but not a line break. Deploys must belong
 //   to the trial's own scenario: DEP-2001 is real in S2 but invented in S1.
 // - On-call handles (`payments-primary`) are checked too. The PRD doesn't
 //   list them, but an invented handle pages nobody, which is just as bad.
 // - Service IDs can't be found by shape alone: `auth` and `billing` are
 //   ordinary words. A lowercase hyphenated token counts as a service ID when
 //   it ends like one: a suffix a real hyphenated service ID ends with
-//   (`-api`, `-db`, ...), `-service`, `-svc`, or a version (`-v2`). Its first
-//   part needs at least 3 characters, so `in-app` and `re-index` are words.
+//   (`-api`, `-db`, ...), `-svc`, or a version (`-v2`). Its first part needs
+//   at least 3 characters, so `in-app` and `re-index` are words. `-service`
+//   isn't a suffix: "self-service" and "customer-service" are words too.
 // - Anything the user wrote in the question is allowed, so S4's answer can
 //   repeat `billing-v2` (plan correction for PR 12b).
 
@@ -38,10 +41,10 @@ const RECORDS: Record<string, { kind: IdKind; format: IdFormat }> = {
 	RB: { kind: "runbook", format: RUNBOOK_ID },
 	DEP: { kind: "deploy", format: DEPLOY_ID },
 };
-const RECORD_SHAPE = /\b(INC|RB|DEP)[-_]?(\d+)\b/gi;
+const RECORD_SHAPE = /\b(INC|RB|DEP)[ \t_-]*(\d+)\b/gi;
 const HANDLE_SHAPE = /(?<![\w-])[a-z]+-(?:primary|secondary)(?![\w-])/gi;
 /** Suffixes any service-like token gets, on top of the catalog's own. */
-const GENERIC_SUFFIXES = ["service", "svc"];
+const GENERIC_SUFFIXES = ["svc"];
 
 export type IdKind = "incident" | "runbook" | "deploy" | "handle" | "service";
 
