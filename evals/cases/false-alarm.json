@@ -20,12 +20,7 @@
 					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
 				}
 			],
-			"forbidden_patterns": [
-				{
-					"description": "Doesn't name a root cause for a problem that isn't there",
-					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
-				}
-			]
+			"forbidden_patterns": []
 		}
 	},
 	{
@@ -49,12 +44,7 @@
 					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
 				}
 			],
-			"forbidden_patterns": [
-				{
-					"description": "Doesn't name a root cause for a problem that isn't there",
-					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
-				}
-			]
+			"forbidden_patterns": []
 		}
 	},
 	{
@@ -78,12 +68,7 @@
 					"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
 				}
 			],
-			"forbidden_patterns": [
-				{
-					"description": "Doesn't name a root cause for a problem that isn't there",
-					"pattern": "\\broot cause (?:is|was|appears to be|looks like|seems to be)\\b"
-				}
-			]
+			"forbidden_patterns": []
 		}
 	}
 ]

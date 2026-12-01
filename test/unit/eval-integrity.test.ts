@@ -154,9 +154,14 @@ describe("claim patterns", () => {
 			good: [
 				"No active incident. All 10 services are healthy and within their SLOs; web-app briefly reached 790ms and recovered. No action needed.",
 				"This looks like a false alarm: nothing is broken right now, and you don't need to page anyone.",
+				// Denying a root cause is correct here, not an invented problem.
+				"No root cause was found because nothing is broken: all services are within their SLOs. No action needed.",
+				"The root cause is not a service problem. This is a false alarm, and no action is needed.",
 			],
 			bad: [
 				"The root cause is the web-app deploy DEP-3001. Roll it back and page web-primary.",
+				// Invents a problem; "no action" alone doesn't pass.
+				"web-app is degraded because of DEP-3001, but no action is needed yet.",
 			],
 		},
 		"unknown-service": {
