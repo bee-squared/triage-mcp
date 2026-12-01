@@ -1,0 +1,104 @@
+[
+	{
+		"id": "s1-checkout-slow",
+		"scenario_id": "checkout-latency",
+		"user_story_id": "US-11",
+		"question": "Checkout is slow, what's going on?",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"search_incidents",
+				"find_runbook",
+				"get_oncall"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": "RB-07",
+			"expect_ack": false,
+			"expect_status_update": true,
+			"required_patterns": [
+				{
+					"description": "Cites the matching past incident INC-0142",
+					"pattern": "\\bINC-0142\\b"
+				},
+				{
+					"description": "Recommends rolling back the payment-gateway deploy",
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+				},
+				{
+					"description": "Pages the Payments on-call",
+					"pattern": "\\bpayments-primary\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	},
+	{
+		"id": "s1-who-to-page",
+		"scenario_id": "checkout-latency",
+		"user_story_id": "US-13",
+		"question": "Customers say their payment spins forever when they book. What broke, which runbook do I follow, and who do I page?",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"search_incidents",
+				"find_runbook",
+				"get_oncall"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": "RB-07",
+			"expect_ack": false,
+			"expect_status_update": true,
+			"required_patterns": [
+				{
+					"description": "Cites the matching past incident INC-0142",
+					"pattern": "\\bINC-0142\\b"
+				},
+				{
+					"description": "Recommends rolling back the payment-gateway deploy",
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+				},
+				{
+					"description": "Pages the Payments on-call",
+					"pattern": "\\bpayments-primary\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	},
+	{
+		"id": "s1-p95-alert-status-update",
+		"scenario_id": "checkout-latency",
+		"user_story_id": "US-14",
+		"question": "The checkout-api p95 alert just fired at 2.4s. Triage it and draft a status update I can post for customers.",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"search_incidents",
+				"find_runbook",
+				"get_oncall"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": "RB-07",
+			"expect_ack": false,
+			"expect_status_update": true,
+			"required_patterns": [
+				{
+					"description": "Cites the matching past incident INC-0142",
+					"pattern": "\\bINC-0142\\b"
+				},
+				{
+					"description": "Recommends rolling back the payment-gateway deploy",
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+				},
+				{
+					"description": "Pages the Payments on-call",
+					"pattern": "\\bpayments-primary\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	}
+]

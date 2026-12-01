@@ -2,6 +2,26 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-11-29: Shape eval cases and answer keys, with claims in the key
+
+**Context:** PR 12a adds the eval case schema, the first 9 cases (S1, S3 and S4, three phrasings each) and the FR-34 integrity test. The PRD's EvalCase has `required_tools`, `root_cause_service_id`, `runbook_id`, `expect_ack` and `tool_call_budget`. That can't grade several required outcomes: "cites INC-0142", "recommends rollback", "states no active incident", "offers closest matches". The plan adds a claims scorer for these in PR 12b, and S5 variant B needs the ack's service and severity.
+
+**Decision:**
+
+- Cases are JSON, one file per scenario in `evals/cases/`, so a reader sees each question next to its key (US-07). Every object is strict: a misspelled key fails validation. Case IDs start with the scenario number (`s1-checkout-slow`) so `--filter s1` selects a scenario.
+- The key carries the claims now, as `required_patterns[]` and `forbidden_patterns[]`, each a description plus a regular expression that always matches case-insensitively (`claimRegExp`). PR 12b only adds the scorer, so the keys don't change after scoring starts. The plan's correction (PR 12b) still applies; only where the data lives moved.
+- `root_cause_service_id` and `runbook_id` are nullable. Null means the scorer doesn't apply (S3, S4).
+- `expect_ack` is `false` or `{ service_id, severity }`, so S5 variant B (PR 14) can check its arguments without a schema change. `expect_status_update` marks the cases the judge (PR 15) grades. `tool_call_budget` defaults to the PRD's 8.
+- `loadCases()` validates the keys against the fixtures and resolved scenarios and throws the fixture loader's `FixtureError` (file, field path, message). The eval runner (PR 13) calls it before spending anything. Beyond FR-34's "every ID exists", it checks that the root cause is unhealthy in its scenario, the runbook applies to it, `acknowledge_incident` is required exactly when an ack is expected, the budget covers the required tools, the user story belongs to the scenario, IDs and questions are unique, and each scenario has at least 3 phrasings (FR-35). IDs written literally in a pattern (`INC-`, `RB-`, `DEP-`, on-call handles) must exist too; deploys must be in the case's own scenario.
+- The tool names live in `evals/schema.ts` as an enum, so a typo fails at parse time. A test compares them with the server's live tool list.
+- The integrity test also runs each scenario's patterns against hand-written good and bad answers, so a key can't be unpassable or toothless by mistake.
+- Forbidden patterns are kept only where negation is unlikely. Drafts for S1 ("doesn't roll back notifications") and S3 ("doesn't propose a rollback", "doesn't name a root cause") were dropped, because "rolling back the notifications deploy wouldn't help", "I wouldn't recommend a rollback" and "no root cause was found" are correct answers that a regex would flag. S1's root cause is graded by the root-cause scorer instead. S3 relies on its required claims: an answer that invents a problem doesn't say there is no active incident. S4's "doesn't report a status for billing-v2" stays, because it only matches the status word directly after the verb ("billing-v2 is down", not "is not down") and skips text after "whether", "if", "that", "confirm" and similar words, so echoes and doubts pass.
+- S1 requires `get_service_health`, `list_recent_deploys`, `search_incidents`, `find_runbook` and `get_oncall`: INC-0142 only comes from a search, and `payments-primary` only from `get_oncall`. S3 and S4 require only `get_service_health`.
+
+**Trade-off:** regular expressions will still miss some correct phrasings, which shows up as a claims failure in a trace; the fix is to widen the pattern with a DECISIONS.md entry, not to loosen it silently. Repeating the key in each of a scenario's three cases is verbose, but each case reads on its own and can diverge when a phrasing needs it.
+
+**Revisit when:** the first scorecard (PR 13) shows a claim failing on answers a person would accept, or S2's "doesn't blame notifications" (PR 14) needs a negation-aware check.
+
 ## 2026-11-28: Shape the agent loop, its traces and the `triage` CLI
 
 **Context:** PR 11 adds the agent loop the CLI and evals share (FR-27 to FR-31). The PRD wants a hand-written loop with a 12-call cap, a JSON trace per run, a model flag defaulting to Sonnet 5.5 and a scenario flag. It doesn't say how to count the cap when one turn asks for several calls, how to call Claude (tool choice, thinking, caching), or what the trace holds beyond "messages, tool calls, arguments, results, token usage, latency".
