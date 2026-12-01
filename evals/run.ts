@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -14,10 +15,12 @@ import {
 	DEFAULT_MAX_COST_USD,
 	EVAL_ENV,
 	filterCases,
+	MAX_COST_CEILING_USD,
 	parseMaxCost,
 	runDirFor,
 	unmatchedTerms,
 } from "./env.js";
+import { ledgerPath, readSpend } from "./ledger.js";
 import {
 	buildReport,
 	DEFAULT_THRESHOLD,
@@ -42,8 +45,8 @@ Options:
   --filter <ids>      comma-separated case IDs or prefixes (s1, s1-checkout-slow)
   --model <id>        ${AGENT_MODELS.join(", ")} (default ${DEFAULT_MODEL})
   --threshold <pct>   pass-rate threshold in percent (default ${DEFAULT_THRESHOLD})
-  --max-cost <usd>    stop starting trials once this much is spent
-                      (default $EVAL_MAX_COST_USD, else ${DEFAULT_MAX_COST_USD})
+  --max-cost <usd>    stop calling the API once this much is spent, at most
+                      $${MAX_COST_CEILING_USD} (default $EVAL_MAX_COST_USD, else $${DEFAULT_MAX_COST_USD})
   -h, --help          show this help
 
 Needs ANTHROPIC_API_KEY (in .env.local, .env or the environment). Each run costs money.`;
@@ -85,15 +88,12 @@ export function parseRunArgs(argv: readonly string[], env: Env): ParseResult {
 			message: `--threshold must be a percentage from 0 to 100, got "${values.threshold}".`,
 		};
 	}
-	const maxCost = parseMaxCost(values["max-cost"] ?? env[EVAL_ENV.maxCost]);
+	const maxCost =
+		values["max-cost"] !== undefined
+			? parseMaxCost(values["max-cost"], "--max-cost")
+			: parseMaxCost(env[EVAL_ENV.maxCost]);
 	if (typeof maxCost !== "number") {
-		return {
-			kind: "error",
-			message:
-				values["max-cost"] !== undefined
-					? `--max-cost must be a positive number of US dollars, got "${values["max-cost"]}".`
-					: maxCost.error,
-		};
+		return { kind: "error", message: maxCost.error };
 	}
 	const filter = values.filter?.trim();
 	return {
@@ -219,9 +219,17 @@ export async function main(
 		);
 		return 1;
 	}
+	// The ledger is the billing record: it also counts trials the cap stopped
+	// partway. No ledger means no request was ever sent.
+	const ledgerSpend = existsSync(ledgerPath(runDir))
+		? await readSpend(ledgerPath(runDir))
+		: undefined;
 	const report = buildReport(json, {
 		model: options.model,
 		threshold: options.threshold,
+		...(ledgerSpend !== undefined && Number.isFinite(ledgerSpend)
+			? { ledgerSpendUsd: ledgerSpend }
+			: {}),
 	});
 	const reportPath = join(runDir, "report.json");
 	await writeFile(

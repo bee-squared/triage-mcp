@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -85,9 +85,9 @@ describe("runTrial", () => {
 		expect(trace.messages.length).toBeGreaterThan(2);
 	});
 
-	it("records each trial's cost in the ledger", async () => {
+	it("records every request's cost in the ledger", async () => {
 		const runDir = await tempDir();
-		const ledger = { path: ledgerPath(runDir), maxCostUsd: 5 };
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
 		const first = await runTrial(S3, {
 			createMessage: s3Client().createMessage,
 			model: "claude-sonnet-5-5",
@@ -103,12 +103,48 @@ describe("runTrial", () => {
 		expect(await readSpend(ledger.path)).toBeCloseTo(
 			(first.cost_usd ?? 0) + (second.cost_usd ?? 0),
 		);
+		// Two requests per trial (one tool turn, one answer), one line each.
+		const lines = (await readFile(ledger.path, "utf8")).trim().split("\n");
+		expect(lines.map((l) => JSON.parse(l))).toEqual(
+			Array(4).fill({
+				case_id: "s3-outage-right-now",
+				model: "claude-sonnet-5-5",
+				cost_usd: 0.003,
+			}),
+		);
+	});
+
+	it("stops mid-trial when a request would start over the limit", async () => {
+		const runDir = await tempDir();
+		// The scripted requests cost $0.003 each: the first runs, the second
+		// finds the limit reached.
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.002 };
+		const client = s3Client();
+		const error = await runTrial(S3, {
+			createMessage: client.createMessage,
+			model: "claude-sonnet-5-5",
+			runDir,
+			ledger,
+		}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SpendLimitError);
+		expect((error as Error).message).toContain(
+			"$0.0030 spent of the $0.002 limit",
+		);
+		expect(client.requests).toHaveLength(1);
+		expect(await readSpend(ledger.path)).toBeCloseTo(0.003);
+		// The partial trace is kept, so the stopped trial can be inspected.
+		const traces = await readdir(join(runDir, "traces", "s3-outage-right-now"));
+		expect(traces).toHaveLength(1);
 	});
 
 	it("refuses to start once the ledger reaches the limit, without calling the API", async () => {
 		const runDir = await tempDir();
-		const ledger = { path: ledgerPath(runDir), maxCostUsd: 1 };
-		await recordSpend(ledger.path, { case_id: "x", run_id: "1", cost_usd: 1 });
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		await recordSpend(ledger.path, {
+			case_id: "x",
+			model: "claude-sonnet-5-5",
+			cost_usd: 0.1,
+		});
 		const client = s3Client();
 		await expect(
 			runTrial(S3, {

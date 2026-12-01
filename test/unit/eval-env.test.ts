@@ -7,6 +7,7 @@ import {
 	EVAL_ENV,
 	ensureRunDir,
 	filterCases,
+	MAX_COST_CEILING_USD,
 	matchesTerm,
 	parseMaxCost,
 	runDirFor,
@@ -65,16 +66,38 @@ describe("filterCases", () => {
 });
 
 describe("parseMaxCost", () => {
-	it("defaults to the PRD's $5", () => {
-		expect(parseMaxCost(undefined)).toBe(DEFAULT_MAX_COST_USD);
-		expect(parseMaxCost("  ")).toBe(5);
+	it("defaults to the user's $0.10 cap", () => {
+		expect(MAX_COST_CEILING_USD).toBe(0.1);
+		expect(DEFAULT_MAX_COST_USD).toBe(MAX_COST_CEILING_USD);
+		expect(parseMaxCost(undefined)).toBe(0.1);
+		expect(parseMaxCost("  ")).toBe(0.1);
 	});
 
-	it("accepts positive numbers and rejects the rest", () => {
-		expect(parseMaxCost("2.5")).toBe(2.5);
+	it("accepts positive values up to the cap", () => {
+		expect(parseMaxCost("0.05")).toBe(0.05);
+		expect(parseMaxCost("0.10")).toBe(0.1);
+	});
+
+	it("never lets a value raise the cap, even an old $5 from a .env file", () => {
+		for (const above of ["5", "0.11", "2.5"]) {
+			const result = parseMaxCost(above);
+			expect(result).toEqual({
+				error: expect.stringContaining("above the $0.1 eval spend cap"),
+			});
+		}
+		expect(parseMaxCost("5", "--max-cost")).toEqual({
+			error: expect.stringMatching(
+				/^--max-cost is \$5, .*MAX_COST_CEILING_USD/,
+			),
+		});
+	});
+
+	it("rejects values that aren't positive numbers", () => {
 		for (const bad of ["0", "-1", "five", "Infinity"]) {
 			expect(parseMaxCost(bad)).toEqual({
-				error: expect.stringContaining(EVAL_ENV.maxCost),
+				error: expect.stringContaining(
+					`${EVAL_ENV.maxCost} must be a positive number`,
+				),
 			});
 		}
 	});
@@ -106,26 +129,40 @@ describe("spend ledger", () => {
 		expect(await readSpend(await freshLedger())).toBe(0);
 	});
 
-	it("sums recorded costs, counting unpriced trials as zero", async () => {
-		const path = await freshLedger();
-		await recordSpend(path, { case_id: "a", run_id: "1", cost_usd: 0.25 });
-		await recordSpend(path, { case_id: "a", run_id: "2", cost_usd: null });
-		await recordSpend(path, { case_id: "b", run_id: "3", cost_usd: 0.5 });
-		expect(await readSpend(path)).toBeCloseTo(0.75);
-		const lines = (await readFile(path, "utf8")).trim().split("\n");
-		expect(lines).toHaveLength(3);
+	const entry = (cost_usd: number | null) => ({
+		case_id: "a",
+		model: "claude-sonnet-5-5",
+		cost_usd,
 	});
 
-	it("lets trials start below the limit and stops them at it", async () => {
+	it("sums recorded request costs", async () => {
 		const path = await freshLedger();
-		await recordSpend(path, { case_id: "a", run_id: "1", cost_usd: 0.4 });
-		await expect(assertUnderLimit(path, 0.5)).resolves.toBeUndefined();
-		await recordSpend(path, { case_id: "a", run_id: "2", cost_usd: 0.1 });
-		const error = await assertUnderLimit(path, 0.5).catch((e: unknown) => e);
+		await recordSpend(path, entry(0.025));
+		await recordSpend(path, entry(0.05));
+		expect(await readSpend(path)).toBeCloseTo(0.075);
+		const lines = (await readFile(path, "utf8")).trim().split("\n");
+		expect(lines).toHaveLength(2);
+	});
+
+	it("fails closed on an unpriced request", async () => {
+		const path = await freshLedger();
+		await recordSpend(path, entry(0.01));
+		await recordSpend(path, entry(null));
+		expect(await readSpend(path)).toBe(Infinity);
+		const error = await assertUnderLimit(path, 0.1).catch((e: unknown) => e);
+		expect((error as Error).message).toContain("couldn't be priced");
+	});
+
+	it("allows requests below the limit and stops them at it", async () => {
+		const path = await freshLedger();
+		await recordSpend(path, entry(0.04));
+		await expect(assertUnderLimit(path, 0.05)).resolves.toBeUndefined();
+		await recordSpend(path, entry(0.01));
+		const error = await assertUnderLimit(path, 0.05).catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(SpendLimitError);
 		expect((error as SpendLimitError).name).toBe("SpendLimitError");
-		expect((error as Error).message).toMatch(
-			/\$0\.5000 spent of the \$0\.5 limit.*--max-cost/,
+		expect((error as Error).message).toBe(
+			"Spend limit reached: $0.0500 spent of the $0.05 limit, so this trial made no further API calls.",
 		);
 	});
 

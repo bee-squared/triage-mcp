@@ -18,8 +18,18 @@ export const EVAL_ENV = {
 	maxCost: "EVAL_MAX_COST_USD",
 } as const;
 
-/** The PRD's spend guard (CI/CD section): abort above $5. */
-export const DEFAULT_MAX_COST_USD = 5;
+/**
+ * The most an eval run may spend, in USD. The user set this on 2026-12-01
+ * (DECISIONS.md): no paid eval runs before the final PR, and then at most
+ * $0.10. It is a ceiling, not a default: `--max-cost` and
+ * `EVAL_MAX_COST_USD` can lower it but never raise it. Raising it is a code
+ * change that needs the user's explicit approval (technical plan, "Eval
+ * spend cap and its revert").
+ */
+export const MAX_COST_CEILING_USD = 0.1;
+
+/** The spend limit when none is given: the ceiling. */
+export const DEFAULT_MAX_COST_USD = MAX_COST_CEILING_USD;
 
 /** Parent of every run directory: `.traces/eval/<timestamp>/`. */
 export const EVAL_TRACE_ROOT = join(DEFAULT_TRACE_DIR, "eval");
@@ -44,15 +54,24 @@ export function ensureRunDir(env: Env, now: Date = new Date()): string {
 	return dir;
 }
 
-/** The spend limit from the environment, or an error message. */
+/**
+ * The spend limit, or an error message. `source` names where the value came
+ * from (`--max-cost`, `EVAL_MAX_COST_USD`) so the message says what to fix.
+ */
 export function parseMaxCost(
 	value: string | undefined,
+	source: string = EVAL_ENV.maxCost,
 ): number | { readonly error: string } {
 	if (value === undefined || value.trim() === "") return DEFAULT_MAX_COST_USD;
 	const parsed = Number(value);
 	if (!Number.isFinite(parsed) || parsed <= 0) {
 		return {
-			error: `${EVAL_ENV.maxCost} must be a positive number of US dollars, got "${value}".`,
+			error: `${source} must be a positive number of US dollars, got "${value}".`,
+		};
+	}
+	if (parsed > MAX_COST_CEILING_USD) {
+		return {
+			error: `${source} is $${parsed}, above the $${MAX_COST_CEILING_USD} eval spend cap. The cap is fixed in evals/env.ts (MAX_COST_CEILING_USD) and only the user can approve raising it. Use a lower value or leave it unset.`,
 		};
 	}
 	return parsed;

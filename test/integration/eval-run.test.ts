@@ -1,8 +1,9 @@
 import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EVAL_ENV } from "../../evals/env.js";
+import { recordSpend } from "../../evals/ledger.js";
 import type { Report } from "../../evals/report.js";
 import {
 	main,
@@ -69,24 +70,24 @@ async function harness(
 }
 
 describe("parseRunArgs", () => {
-	it("defaults to every case on Sonnet 5.5, an 85% threshold and $5", () => {
+	it("defaults to every case on Sonnet 5.5, an 85% threshold and the $0.10 cap", () => {
 		expect(parseRunArgs([], {})).toEqual({
 			kind: "run",
 			options: {
 				filter: undefined,
 				model: "claude-sonnet-5-5",
 				threshold: 85,
-				maxCostUsd: 5,
+				maxCostUsd: 0.1,
 			},
 		});
 	});
 
-	it("reads flags, and the spend limit from the environment", () => {
+	it("reads flags, and a lower spend limit from the environment", () => {
 		expect(
 			parseRunArgs(
 				["--filter", "s1", "--model", "claude-haiku-5-5", "--threshold", "70"],
 				{
-					EVAL_MAX_COST_USD: "2",
+					EVAL_MAX_COST_USD: "0.05",
 				},
 			),
 		).toEqual({
@@ -95,13 +96,28 @@ describe("parseRunArgs", () => {
 				filter: "s1",
 				model: "claude-haiku-5-5",
 				threshold: 70,
-				maxCostUsd: 2,
+				maxCostUsd: 0.05,
 			},
 		});
 		expect(
-			parseRunArgs(["--max-cost", "1.5"], { EVAL_MAX_COST_USD: "2" }),
+			parseRunArgs(["--max-cost", "0.02"], { EVAL_MAX_COST_USD: "0.05" }),
 		).toMatchObject({
-			options: { maxCostUsd: 1.5 },
+			options: { maxCostUsd: 0.02 },
+		});
+	});
+
+	it("refuses any limit above the $0.10 cap, from a flag or the environment", () => {
+		expect(parseRunArgs(["--max-cost", "5"], {})).toEqual({
+			kind: "error",
+			message: expect.stringMatching(
+				/^--max-cost is \$5, above the \$0\.1 eval spend cap/,
+			),
+		});
+		expect(parseRunArgs([], { EVAL_MAX_COST_USD: "5" })).toEqual({
+			kind: "error",
+			message: expect.stringMatching(
+				/^EVAL_MAX_COST_USD is \$5, above the \$0\.1 eval spend cap/,
+			),
 		});
 	});
 
@@ -173,7 +189,14 @@ describe("main", () => {
 	it("passes options to the workers and runs Evalite once with no threshold of its own", async () => {
 		const h = await harness({ env: { [EVAL_ENV.filter]: "stale" } });
 		await main(
-			["--filter", "s1,s3", "--model", "claude-haiku-5-5", "--max-cost", "2"],
+			[
+				"--filter",
+				"s1,s3",
+				"--model",
+				"claude-haiku-5-5",
+				"--max-cost",
+				"0.05",
+			],
 			h.io,
 		);
 		const runDir = join(h.io.traceRoot ?? "", "2026-12-01T09-00-00-000Z");
@@ -190,10 +213,10 @@ describe("main", () => {
 			[EVAL_ENV.runDir]: runDir,
 			[EVAL_ENV.model]: "claude-haiku-5-5",
 			[EVAL_ENV.filter]: "s1,s3",
-			[EVAL_ENV.maxCost]: "2",
+			[EVAL_ENV.maxCost]: "0.05",
 		});
 		expect(h.err()).toContain(
-			"Running 6 cases on claude-haiku-5-5 (spend limit $2)",
+			"Running 6 cases on claude-haiku-5-5 (spend limit $0.05)",
 		);
 	});
 
@@ -219,6 +242,29 @@ describe("main", () => {
 		const report = JSON.parse(await readFile(reportPath, "utf8")) as Report;
 		expect(report.passed_cases).toBe(2);
 		expect(report.spend_limit_hit).toBe(true);
+	});
+
+	it("reports cost from the trials when no ledger exists", async () => {
+		const h = await harness();
+		await main([], h.io);
+		expect(h.out()).toContain("Cost     $0.0360 over 9 trials");
+	});
+
+	it("reports cost from the spend ledger, which counts stopped trials too", async () => {
+		const h = await harness({
+			write: async (path) => {
+				await copyFile(SAMPLE, path);
+				// A trial the cap stopped partway billed a request the sample's
+				// outputs don't show.
+				await recordSpend(join(dirname(path), "spend.jsonl"), {
+					case_id: "s1-checkout-slow",
+					model: "claude-sonnet-5-5",
+					cost_usd: 0.0425,
+				});
+			},
+		});
+		await main([], h.io);
+		expect(h.out()).toContain("Cost     $0.0425 over 9 trials");
 	});
 
 	it("exits 0 when the run passes", async () => {

@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { type CreateMessage, runAgent } from "../src/agent/loop.js";
 import { connectInProcess } from "../src/agent/mcp.js";
-import type { TokenUsage } from "../src/agent/pricing.js";
+import { costUsd, type TokenUsage } from "../src/agent/pricing.js";
 import { type Trace, writeTrace } from "../src/agent/trace.js";
-import { assertUnderLimit, recordSpend } from "./ledger.js";
+import { assertUnderLimit, recordSpend, SpendLimitError } from "./ledger.js";
 import type { AnswerKey, EvalCase } from "./schema.js";
 import {
 	contextFor,
@@ -68,8 +68,51 @@ export interface TrialDeps {
 }
 
 /**
- * Runs the agent once on a case. Throws `SpendLimitError` without calling
- * the API when the ledger has reached the limit; otherwise never throws for
+ * Wraps the API caller with the spend guard: every request checks the
+ * ledger first and records its own cost after. When the guard refuses,
+ * `stopped` holds the error, so the trial can be reported as stopped by the
+ * limit rather than as an API failure. The fallback is off in evals, so the
+ * top-level usage covers the whole request.
+ */
+export function guardSpend(
+	createMessage: CreateMessage,
+	ledger: { readonly path: string; readonly maxCostUsd: number },
+	caseId: string,
+): {
+	createMessage: CreateMessage;
+	stopped: () => SpendLimitError | undefined;
+} {
+	let stopped: SpendLimitError | undefined;
+	return {
+		stopped: () => stopped,
+		createMessage: async (params) => {
+			try {
+				await assertUnderLimit(ledger.path, ledger.maxCostUsd);
+			} catch (error) {
+				if (error instanceof SpendLimitError) stopped = error;
+				throw error;
+			}
+			const response = await createMessage(params);
+			const { usage } = response;
+			await recordSpend(ledger.path, {
+				case_id: caseId,
+				model: response.model,
+				cost_usd: costUsd(response.model, {
+					input_tokens: usage.input_tokens,
+					output_tokens: usage.output_tokens,
+					cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0,
+					cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
+				}),
+			});
+			return response;
+		},
+	};
+}
+
+/**
+ * Runs the agent once on a case. Throws `SpendLimitError` when the spend
+ * guard refused a request: before the first one, the API is never called;
+ * mid-trial, the partial trace is saved first. Otherwise never throws for
  * API errors, which come back as a run status the scorers grade.
  */
 export async function runTrial(
@@ -77,7 +120,11 @@ export async function runTrial(
 	deps: TrialDeps,
 ): Promise<TrialOutput> {
 	const { ledger, warn = (m) => console.error(m) } = deps;
+	// Checked before starting the server too, so a spent run stops fast.
 	if (ledger) await assertUnderLimit(ledger.path, ledger.maxCostUsd);
+	const guard = ledger
+		? guardSpend(deps.createMessage, ledger, evalCase.id)
+		: undefined;
 
 	const session = await connectInProcess({ scenario: evalCase.scenario_id });
 	let trace: Trace;
@@ -85,7 +132,7 @@ export async function runTrial(
 		trace = await runAgent({
 			question: evalCase.question,
 			session,
-			createMessage: deps.createMessage,
+			createMessage: guard?.createMessage ?? deps.createMessage,
 			scenario: evalCase.scenario_id,
 			model: deps.model,
 			fallback: false,
@@ -94,13 +141,6 @@ export async function runTrial(
 		await session.close();
 	}
 
-	if (ledger) {
-		await recordSpend(ledger.path, {
-			case_id: evalCase.id,
-			run_id: trace.run_id,
-			cost_usd: trace.cost_usd,
-		});
-	}
 	let tracePath: string | null = null;
 	try {
 		tracePath = await writeTrace(
@@ -112,6 +152,8 @@ export async function runTrial(
 			`Could not save the trace for ${evalCase.id}: ${error instanceof Error ? error.message : String(error)}`,
 		);
 	}
+	const stopped = guard?.stopped();
+	if (stopped) throw stopped;
 	return {
 		case_id: evalCase.id,
 		run_id: trace.run_id,

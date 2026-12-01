@@ -16,9 +16,12 @@ export default defineConfig({
 	// An agent trial makes several model calls; Evalite's 30 s default is
 	// too short for one.
 	testTimeout: 180_000,
-	// Sequential trials would exceed the 10-minute NFR. Each trial also
-	// counts against the spend guard's overshoot (evals/ledger.ts).
-	maxConcurrency: 6,
+	// One trial at a time, so only one request can be in flight when the
+	// $0.10 spend cap is crossed (evals/ledger.ts). Part of the spend cap the
+	// user set on 2026-12-01: a full run this way would break the 10-minute
+	// NFR, so the planned revert sets this back to about 6 (technical plan,
+	// "Eval spend cap and its revert").
+	maxConcurrency: 1,
 	// report.ts decides pass or fail; Evalite's average can't express
 	// "2 of 3 trials" or zero tolerance.
 	scoreThreshold: 0,

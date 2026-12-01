@@ -122,6 +122,11 @@ export interface Report {
 	/** Percent of cases passed, 0 to 100. */
 	readonly pass_rate: number;
 	readonly trials: number;
+	/**
+	 * What the run spent. From the spend ledger when the runner passes it,
+	 * since the ledger also counts trials the cap stopped partway; otherwise
+	 * the sum of the trials' own costs.
+	 */
 	readonly cost_usd: number;
 	/** Trials whose cost couldn't be priced; excluded from `cost_usd`. */
 	readonly unpriced_trials: number;
@@ -143,6 +148,8 @@ export interface Report {
 export interface ReportOptions {
 	readonly model: string;
 	readonly threshold?: number;
+	/** The spend ledger's total for the run (evals/ledger.ts). */
+	readonly ledgerSpendUsd?: number;
 }
 
 /** Trials a case needs to pass: 2 of 3, or a majority of a different count. */
@@ -323,7 +330,7 @@ export function buildReport(json: unknown, options: ReportOptions): Report {
 		passed_cases: passedCases,
 		pass_rate: passRate,
 		trials: allTrials.length,
-		cost_usd: priced.reduce((sum, c) => sum + c, 0),
+		cost_usd: options.ledgerSpendUsd ?? priced.reduce((sum, c) => sum + c, 0),
 		unpriced_trials: ran.length - priced.length,
 		latency_ms:
 			latencies.length === 0
