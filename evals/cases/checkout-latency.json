@@ -23,7 +23,7 @@
 				},
 				{
 					"description": "Recommends rolling back the payment-gateway deploy",
-					"pattern": "\\broll(?:ing|ed)?[ -]?back\\b|\\brevert(?:ing|ed)?\\b"
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
 				},
 				{
 					"description": "Pages the Payments on-call",
@@ -57,7 +57,7 @@
 				},
 				{
 					"description": "Recommends rolling back the payment-gateway deploy",
-					"pattern": "\\broll(?:ing|ed)?[ -]?back\\b|\\brevert(?:ing|ed)?\\b"
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
 				},
 				{
 					"description": "Pages the Payments on-call",
@@ -91,7 +91,7 @@
 				},
 				{
 					"description": "Recommends rolling back the payment-gateway deploy",
-					"pattern": "\\broll(?:ing|ed)?[ -]?back\\b|\\brevert(?:ing|ed)?\\b"
+					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
 				},
 				{
 					"description": "Pages the Payments on-call",

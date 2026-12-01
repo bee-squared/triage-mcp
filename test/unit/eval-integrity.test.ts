@@ -146,6 +146,8 @@ describe("claim patterns", () => {
 			],
 			bad: [
 				"checkout-api is slow because of database load. Restart checkout-api and page web-primary.",
+				// Right incident and on-call, wrong rollback target.
+				"This looks like INC-0142, but the trigger is the notifications release. Roll back notifications to v5.1.3 (DEP-1004). Page payments-primary.",
 			],
 		},
 		"false-alarm": {
