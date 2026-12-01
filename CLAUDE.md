@@ -10,12 +10,12 @@ MCP server that lets an AI assistant triage outages for "Fernhill", a fictional 
 - `pnpm dev` - run the stdio server with tsx (SCENARIO defaults to `checkout-latency`)
 - `pnpm inspect` - open MCP Inspector (pinned 2.16.0, via `pnpm dlx`) against the stdio server
 - `pnpm triage "<question>"` - run the CLI agent (`--model`, `--scenario`, `--help`; needs ANTHROPIC_API_KEY, costs money; traces go to `.traces/`)
+- `pnpm eval` - run the eval suite and print the scorecard (`--filter`, `--model`, `--threshold`, `--max-cost`, `--help`; needs ANTHROPIC_API_KEY, costs money; ask first). Traces and `report.json` go to `.traces/eval/<run>/`
+- `pnpm eval:ui` - run the eval suite in watch mode with Evalite's UI (`evalite watch`; costs money on every rerun, $5 spend guard per session)
 
 Planned, not in `package.json` until their entry points exist:
 
 - `pnpm dev:http` - run the HTTP server (`tsx src/transports/http.ts`); add when that entry point exists
-- `pnpm eval` - run the eval suite (needs ANTHROPIC_API_KEY, costs money; ask first)
-- `pnpm eval:ui` - run the eval suite in watch mode with its UI (`evalite watch`); add when `evals/` exists
 
 Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 
@@ -30,7 +30,7 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 - `src/transports/stdio.ts`, `src/transports/http.ts` - entry points
 - `src/agent/` - the agent loop, MCP bridge, system prompt, traces and pricing (shared by the CLI and evals; never fork it)
 - `src/cli/` - the `pnpm triage` CLI (`triage-cli.ts` holds the logic, `triage.ts` is the entry point)
-- `evals/` - cases with answer keys, scorers, `*.eval.ts`
+- `evals/` - cases with answer keys, scorers, `triage.eval.ts`, and the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger)
 - `test/unit/`, `test/integration/`
 
 ## Rules

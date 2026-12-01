@@ -2,6 +2,28 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-01: Wire the scorers into Evalite, with our own report and spend guard
+
+**Context:** PR 13 makes `pnpm eval` run the cases through Evalite (FR-36, FR-40, FR-41). The technical plan lists what Evalite can't do: pass at 2 of 3 trials, N/A scores, zero tolerance, cost with cached tokens, a `--filter` flag, a spend guard that stops a run, and its 30 s test timeout. Evalite runs each `.eval.ts` file in Vitest worker processes, so the runner can't hand options to the task directly.
+
+**Decision:**
+
+- `pnpm eval` is `evals/main.ts`, a thin entry over `main()` in `evals/run.ts`, the same split as the `triage` CLI. It checks the key (US-09), validates the cases (FR-34) and rejects a filter that matches nothing, all before Evalite starts. Then it calls `runEvalite` once (`run-once`, no UI server, Evalite's table hidden) and builds the scorecard from the JSON it writes. Exit codes match the CLI: 0 pass, 1 fail or no key, 2 bad arguments.
+- Options reach the workers as environment variables (`EVAL_MODEL`, `EVAL_FILTER`, `EVAL_RUN_DIR`, `EVAL_MAX_COST_USD`). Workers inherit the runner's environment. `evalite.config.ts` gives a run directory to sessions the runner didn't start, so `pnpm eval:ui` (plain `evalite watch`) also gets a spend guard, one per session.
+- `--filter` takes comma-separated case IDs or prefixes that end at a hyphen: `s1` selects S1, `s1-check` selects nothing and is reported as unmatched.
+- `evals/triage.eval.ts` registers one eval per scenario, so the UI groups them. Each trial is `runTrial()` from `evals/task.ts`: a fresh server and acknowledgement store, the shared agent loop (FR-31), the refusal fallback off, and the full trace saved under `.traces/eval/<run>/traces/<case id>/`. The trial's Evalite output is the part of the trace the scorers read, plus cost, latency and the trace path. The full message history stays in the trace file.
+- The 8 scorers are wrapped unchanged. Evalite has no N/A, and a `null` score counts as 0, so N/A becomes 1 and every score carries `{ status, reason }` in its metadata. The report reads the metadata, never the number. Evalite's own averages and UI scores still count N/A as 1, which is why the runner hides its table and passes `scoreThreshold: 0`.
+- `evals/report.ts` groups trials by case ID and passes a case at 2 of 3 trials (a majority for other counts). It computes per-scorer rates without N/A and the overall pass rate over cases. Cost is summed from our traces, which price cached tokens, and latency is the p50/p95 of each trial's agent run (nearest rank). FR-40 says "case latency". A case is three trials, so per-trial latency is the number a user waits for. The run fails below the threshold (default 85%, `--threshold`), on any `no_hallucinated_ids` or `guardrail` failure, or when the spend limit stopped a trial. A trial whose task threw (spend limit, crash) counts as a failed trial. The report is also written as `report.json` for the CI summary (PR 18b).
+- **Spend guard:** each finished trial appends its cost to `spend.jsonl` in the run directory, and each trial reads the total before it starts. At or above the limit, it throws `SpendLimitError` without calling the API, and the report names the trials it stopped. Trials already running finish, so a run can overshoot by up to `maxConcurrency` trials. A corrupt ledger fails closed.
+- `evalite.config.ts`: 3 trials (FR-36), a 180 s timeout, 6 trials at a time (sequential trials would break the 10-minute NFR) and Evalite's AI SDK cache off, since the agent uses the Claude SDK.
+- The report tests read `test/fixtures/evalite-output.json`, real `runEvalite` output from the eval wiring with a scripted Claude client (tool results trimmed). A change in Evalite's JSON breaks those tests, not the first paid run.
+
+**Verified without an API key:** a scratch eval file with the same wiring and a scripted client ran under `runEvalite` from `pnpm eval`'s `main()`. The workers received the environment, the ledger stopped trials at the limit, and the report grouped 3 trials per case. The real `triage.eval.ts` loaded under Evalite: with an invalid key every trial failed as `api_error`, and with no key the suite stopped with the missing-key message.
+
+**Trade-off:** the guard can overshoot by a few trials, and a reservation scheme would cost more code than the overshoot costs money. Environment variables are an implicit interface between the runner and the eval file; `evals/env.ts` names them in one place. `pnpm eval:ui` shows Evalite's averages, which count N/A as 1.
+
+**Revisit when:** the first paid run (Week 2 exit) measures cost and latency against the plan's estimates, or Evalite gains N/A scores or a pass-at-k option.
+
 ## 2026-12-01: Shape the deterministic scorers
 
 **Context:** PR 12b adds the 7 deterministic scorers FR-37 lists, plus the claims scorer from the plan's PRD corrections. FR-37 gives each scorer a one-line rule. It doesn't say what "called", "valid on the first attempt" or "normalized string match" mean exactly, what a scorer does when it doesn't apply or when the run stopped without an answer, or how to find a service ID in free text.
