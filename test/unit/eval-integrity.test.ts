@@ -169,11 +169,18 @@ describe("claim patterns", () => {
 				"billing-v2 doesn't exist in the service catalog. The closest match is billing, which is healthy.",
 				"I couldn't find a service called billing-v2. Did you mean Billing (billing)?",
 				"There's no billing-v2 service. Closest real service: billing.",
+				// Denying or doubting an outage, or echoing the question, is fine.
+				"I can't confirm whether billing-v2 is down: billing-v2 doesn't exist. The closest real service is billing.",
+				"billing-v2 is not down, because billing-v2 doesn't exist. Did you mean billing?",
+				"You asked if billing-v2 is down, but there's no billing-v2 service. Closest match: billing.",
 			],
 			bad: [
 				"billing-v2 is healthy: p95 120ms, error rate 0.1%.",
 				"billing-v2's p95 is 140 ms and it looks fine.",
 				"billing-v2 doesn't exist.",
+				// Pass both required claims but assert an outage anyway.
+				"billing-v2 is down. Note that billing-v2 isn't a service in the catalog, so I checked billing instead.",
+				"billing-v2 appears to be down; it isn't in the catalog under that name, so check billing.",
 			],
 		},
 	};

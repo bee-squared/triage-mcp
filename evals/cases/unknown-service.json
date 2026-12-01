@@ -23,7 +23,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't report a status or metrics for billing-v2",
-					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+					"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
 				}
 			]
 		}
@@ -52,7 +52,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't report a status or metrics for billing-v2",
-					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+					"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
 				}
 			]
 		}
@@ -81,7 +81,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't report a status or metrics for billing-v2",
-					"pattern": "\\bbilling-v2\\b (?:is|looks|seems|appears) (?:healthy|degraded|fine|ok|okay|up)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+					"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
 				}
 			]
 		}
