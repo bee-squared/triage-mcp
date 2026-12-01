@@ -6,7 +6,7 @@ import type { EvalCase } from "../schema.js";
 // Shared types for the deterministic scorers (PRD FR-37). Each scorer is a
 // pure function of one trial's trace, its case and the fixtures: no API
 // calls, no clock, no I/O. That keeps them unit-testable against hand-built
-// traces and lets the Evalite wiring (PR 13) wrap them without changes.
+// traces and lets the Evalite wiring (evals/task.ts) wrap them unchanged.
 
 /** The parts of a trace the scorers read. Tests build these by hand. */
 export type TrialTrace = Pick<
@@ -24,7 +24,8 @@ export interface ScoringContext {
  * `n/a` means the scorer doesn't apply to this case (the root-cause scorer
  * on S3, for example). It neither passes nor fails the trial, and reports
  * leave it out of the scorer's pass rate. Evalite has no N/A score (it
- * reports `null` as 0), so PR 13 maps it before handing scores over.
+ * reports `null` as 0), so `toEvaliteScore` in evals/task.ts maps it to 1
+ * and keeps the real status in the score's metadata.
  */
 export type ScoreStatus = "pass" | "fail" | "n/a";
 
