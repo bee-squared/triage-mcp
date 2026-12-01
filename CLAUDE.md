@@ -10,12 +10,12 @@ MCP server that lets an AI assistant triage outages for "Fernhill", a fictional 
 - `pnpm dev` - run the stdio server with tsx (SCENARIO defaults to `checkout-latency`)
 - `pnpm inspect` - open MCP Inspector (pinned 2.16.0, via `pnpm dlx`) against the stdio server
 - `pnpm triage "<question>"` - run the CLI agent (`--model`, `--scenario`, `--help`; needs ANTHROPIC_API_KEY, costs money; traces go to `.traces/`)
+- `pnpm eval` - run the eval suite and print the scorecard (`--filter`, `--model`, `--threshold`, `--max-cost`, `--help`; needs ANTHROPIC_API_KEY, costs money, capped at $0.10 per run; paused until PR 19, see Evals). Traces and `report.json` go to `.traces/eval/<run>/`
+- `pnpm eval:ui` - run the eval suite in watch mode with Evalite's UI (`evalite watch`; costs money on every rerun, $0.10 cap per session; paused until PR 19)
 
 Planned, not in `package.json` until their entry points exist:
 
 - `pnpm dev:http` - run the HTTP server (`tsx src/transports/http.ts`); add when that entry point exists
-- `pnpm eval` - run the eval suite (needs ANTHROPIC_API_KEY, costs money; ask first)
-- `pnpm eval:ui` - run the eval suite in watch mode with its UI (`evalite watch`); add when `evals/` exists
 
 Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 
@@ -30,7 +30,7 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 - `src/transports/stdio.ts`, `src/transports/http.ts` - entry points
 - `src/agent/` - the agent loop, MCP bridge, system prompt, traces and pricing (shared by the CLI and evals; never fork it)
 - `src/cli/` - the `pnpm triage` CLI (`triage-cli.ts` holds the logic, `triage.ts` is the entry point)
-- `evals/` - cases with answer keys, scorers, `*.eval.ts`
+- `evals/` - cases with answer keys, scorers, `triage.eval.ts`, and the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger)
 - `test/unit/`, `test/integration/`
 
 ## Rules
@@ -49,7 +49,9 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 
 - Never edit an answer key in `evals/cases/` to make a failing case pass. Fix the tool, description, or fixture instead, or add a DECISIONS.md entry explaining why the key was wrong.
 - When a change moves eval scores, record before/after in CHANGELOG.md.
-- Don't run `pnpm eval` without asking. Prefer `pnpm eval --filter <case>` while iterating.
+- **Paid eval runs are paused until the final PR (PR 19)** (user decision, 2026-12-01). Until then, don't run `pnpm eval` or `pnpm eval:ui` and don't ask the user to; where the plan says "run with your approval", skip the run and say so. At PR 19, ask once, for a run capped at $0.10.
+- The $0.10 cap (`MAX_COST_CEILING_USD` in `evals/env.ts`) is a ceiling: never raise it, or set `maxConcurrency` above 1 in `evalite.config.ts`, without the user's explicit approval. The planned revert, its cost risks and its impact are in the technical plan, "Eval spend cap and its revert".
+- Once runs resume, never run `pnpm eval` without asking. Prefer `pnpm eval --filter <case>` while iterating.
 
 ## Agent roles
 

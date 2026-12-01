@@ -34,11 +34,47 @@ Each file in `cases/` holds the cases for one scenario (PRD FR-35): a user quest
 
 A run that stopped without an answer fails `root_cause`, `runbook` and `claims`. Any `no_hallucinated_ids` or `guardrail` failure fails the whole eval run (FR-41).
 
+## Running the evals
+
+`pnpm eval` runs every case 3 times (FR-36) through the same agent loop as `pnpm triage` and prints a scorecard. It needs `ANTHROPIC_API_KEY` and costs money, about $0.08 per trial by the plan's estimate.
+
+**Spend cap:** a run can spend at most **$0.10**, about one trial. The user set this on 2026-12-01: no paid eval runs before the final PR (PR 19), then one run at this cap. `MAX_COST_CEILING_USD` in `env.ts` is a ceiling: `--max-cost` and `EVAL_MAX_COST_USD` can lower it, and a higher value is an error. A later PR, approved by the user, reverts the cap; the technical plan's "Eval spend cap and its revert" lists what that changes and what it costs.
+
+```sh
+pnpm eval --filter s1-checkout-slow      # one case
+pnpm eval --filter s1,s3                 # cases and scenarios
+pnpm eval --model claude-haiku-5-5       # FR-42 comparison
+pnpm eval --threshold 90 --max-cost 0.05
+```
+
+Before anything runs, it checks the key (US-09), validates every case against the fixtures (FR-34), and rejects a filter that matches nothing. Each run gets a directory under `.traces/eval/<timestamp>/`:
+
+| File | What it holds |
+|---|---|
+| `traces/<case id>/*.json` | The full trace of each trial, as `pnpm triage` writes it (US-10) |
+| `spend.jsonl` | One line per Claude API request with its cost: the spend guard's ledger and the run's billing record |
+| `evalite.json` | Evalite's raw results |
+| `report.json` | The scorecard as JSON, for CI (PR 18b) |
+
+The scorecard lists each case with its passing trials and failing scorers, a line per failed trial with the reason and trace path, each scorer's pass rate (N/A left out), the overall pass rate, total cost and p50/p95 trial latency (FR-40). The run exits 1 when the pass rate is below the threshold (default 85%), when any `no_hallucinated_ids` or `guardrail` check failed, or when the spend limit stopped a trial (FR-41).
+
+| Piece | Role |
+|---|---|
+| `main.ts`, `run.ts` | The `pnpm eval` entry point and its logic: flags, checks, then `runEvalite` |
+| `env.ts` | The environment variables that carry the run's options to Evalite's workers, and `--filter` matching |
+| `triage.eval.ts` | One Evalite eval per scenario; each trial runs `runTrial` from `task.ts` |
+| `task.ts` | One trial (fresh server, refusal fallback off), and the adapters that hand the scorers to Evalite |
+| `ledger.ts` | The spend guard: no API request starts once the run has spent `--max-cost` (at most $0.10). A run can go over by the one request in flight |
+| `report.ts` | Groups trials into cases (2 of 3 pass), computes rates, cost (from the ledger) and latency, and decides the exit code |
+| `../evalite.config.ts` | 3 trials, 180 s timeout, one trial at a time (part of the cap), no Evalite threshold |
+
+`pnpm eval:ui` opens Evalite's UI in watch mode instead. It runs every case and reruns on each file change, which costs money each time; the $0.10 cap applies per session. Its scores show N/A as 1, so read the pass or fail from `pnpm eval`.
+
 ## Adding a case
 
 1. Add it to the scenario's file, with an ID that starts with the scenario number.
 2. Write IDs in patterns literally (in JSON, `"\\bINC-0142\\b"`), so the integrity check can find them.
 3. Add a good and a bad answer for any new pattern to `test/unit/eval-integrity.test.ts`.
-4. Run `pnpm test`.
+4. Run `pnpm test`, then, with approval, `pnpm eval --filter <case id>`.
 
 Never edit a key to make a failing case pass. Fix the tool, description or fixture, or record in `DECISIONS.md` why the key was wrong.

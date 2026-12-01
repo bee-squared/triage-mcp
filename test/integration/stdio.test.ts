@@ -9,7 +9,14 @@ const TSX = "node_modules/.bin/tsx";
 const ENTRY = "src/transports/stdio.ts";
 const baseEnv = { PATH: process.env.PATH ?? "" };
 
-describe("stdio entry point", () => {
+// Each test starts a fresh `tsx` child process, which transpiles the server
+// before it answers. That takes under a second on an idle machine but
+// several on a busy one (the pre-push hook runs `pnpm typecheck` alongside
+// `pnpm test`), so Vitest's 5 s default made these tests flaky. A real hang
+// still fails, just later.
+const SPAWN_TIMEOUT_MS = 20_000;
+
+describe("stdio entry point", { timeout: SPAWN_TIMEOUT_MS }, () => {
 	it("serves tools over the legacy handshake and logs only to stderr", async () => {
 		const transport = new StdioClientTransport({
 			command: TSX,

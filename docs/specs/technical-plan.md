@@ -145,6 +145,50 @@ Record each of these in DECISIONS.md in the PR named.
 |---|---|---|---|
 | **19** | README with real scorecard, eval pass-rate badge (from PR 18b's badge JSON), connector steps, and 5 sample questions; `EVALS.md`; `docs/API.md`; at least 5 DECISIONS.md entries. | `README.md`, `EVALS.md`, `docs/API.md`, `DECISIONS.md` | 400 |
 
+### Eval spend cap and its revert (decided 2026-12-01)
+
+On 2026-12-01, during PR 13 (#31), the user decided: **no paid eval runs before the final PR (PR 19), and then one run capped at $0.10.** PR 13 puts these guardrails in place:
+
+1. A hard ceiling, `MAX_COST_CEILING_USD = 0.1` in `evals/env.ts`. It replaces the PRD's $5 default, and `--max-cost` or `EVAL_MAX_COST_USD` can lower it but never raise it.
+2. A ledger check before every API request, not just before each trial. A run can then only go over the cap by the one request in flight.
+3. Trials run one at a time (`maxConcurrency: 1` in `evalite.config.ts`) instead of 6, so the cap isn't crossed by several trials at once.
+4. A `CLAUDE.md` rule: Claude doesn't run `pnpm eval` or ask for it until PR 19. `.env.example`, the `/eval` command and `evals/README.md` say the same.
+
+At $0.10 a run covers about one trial (the plan estimates about $0.075 per trial, so far unmeasured). That isn't enough for 3 trials of even one case, so the cap blocks these deliverables:
+
+- the first scorecard (FR-40);
+- the 2-of-3 rule (FR-36);
+- the README scorecard and badge (FR-46, FR-48);
+- the CI eval gate (FR-44);
+- the variance check between two runs.
+
+**Follow-up PR (after PR 19, only with the user's explicit approval): revert the cap.**
+
+- **Revert:** remove the ceiling and restore a configurable default. The PRD's $5, or a lower value the user picks from measured costs. Set `maxConcurrency` back to about 6. Relax the `CLAUDE.md` rule back to "ask before every run". Update `.env.example`, the `/eval` command and `evals/README.md`, and add a DECISIONS.md entry that supersedes the cap.
+- **Keep:** the per-request ledger check. It only narrows the overshoot and costs nothing.
+- **Order:** use PR 19's $0.10 run to measure the real cost per trial first, then set the new default from that number rather than from the estimate.
+
+Cost risks once the cap is reverted (estimates from the plan's unmeasured $0.075 per trial on Sonnet 5.5):
+
+| Activity | Trials | Estimated cost |
+|---|---|---|
+| One case, filtered | 3 | about $0.23 |
+| Full run today (9 cases) | 27 | about $2 |
+| Full run after PR 14 (19 cases), before the judge | 57 | about $4.30, over the PRD's $3 target |
+| Each `pnpm eval:ui` rerun (on every file save) | full suite | about $2 to $4.30, up to the limit per session |
+| Overshoot past the limit with 6 trials in flight | up to 6 | up to about $0.45, less with the per-request check |
+| The "MVP done" check: two consecutive full runs | 114 | about $8.60 |
+| CI nightly evals (PR 18b), with no PR runs | about 30 runs a month | about $130 a month, plus every PR that touches tools, fixtures, prompts or cases |
+| Haiku 5.5 comparison (FR-42) | 57 | about $0.20 (about 1/20 of Sonnet's price) |
+
+Other risks of the revert:
+
+- **Stale `.env` values:** a local `.env` or CI secret holding an old `EVAL_MAX_COST_USD=5` takes effect again silently. While the cap is in place such a value is rejected, which is safe.
+- **The judge (PR 15)** adds a Sonnet call to every trial that expects a status update.
+- **Concurrency 6** finishes a full run within the 10-minute NFR, but spends faster: six trials bill at once.
+
+**Impact of not reverting:** the blocked deliverables above stay blocked. The MVP can't show measured eval results, which is product goal 2.
+
 ### P1, if time allows (one small PR each)
 
 - 2 recorded transcripts (FR-51). The README links to one, so if this is skipped, remove that link in PR 19.
