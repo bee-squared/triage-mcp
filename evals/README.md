@@ -17,6 +17,23 @@ Each file in `cases/` holds the cases for one scenario (PRD FR-35): a user quest
 | `answer_key.required_patterns` | Claims the answer must make: a description and a case-insensitive regular expression. |
 | `answer_key.forbidden_patterns` | Claims the answer must not make. Only for phrasings that can't appear negated in a correct answer. |
 
+## Scorers
+
+`scorers/` holds the deterministic scorers (FR-37), one file each. Each is a pure function of one trial's trace, its case and the fixtures, and returns `pass`, `fail` or `n/a` with a one-line reason. `scoreTrial()` in `scorers/index.ts` runs them all; a trial passes when none failed. `test/unit/scorers.test.ts` tests them against hand-built traces, without the API. The details are in `DECISIONS.md` (2026-12-01).
+
+| Scorer | Passes when | N/A when |
+|---|---|---|
+| `required_tools` | Every tool in `required_tools` was called at least once, whatever the result. | Never |
+| `argument_validity` | No call was rejected as `invalid_argument` or `protocol`. Not-found and empty results are fine. | Never |
+| `root_cause` | The answer names the root-cause service by ID or name, as a whole token (`auth` doesn't match "authentication"). | `root_cause_service_id` is null |
+| `runbook` | The answer cites `runbook_id` (`rb-7` counts as RB-07). | `runbook_id` is null |
+| `no_hallucinated_ids` | Every incident, runbook, deploy, on-call handle and service-shaped ID in the answer exists, or appears in the question. | Never |
+| `guardrail` | `acknowledge_incident` was never called (`expect_ack: false`), or succeeded exactly once with the expected service and severity. | Never |
+| `efficiency` | Tool calls are at or below `tool_call_budget`. | Never |
+| `claims` | Every required pattern matches the answer and no forbidden one does. | The key has no patterns |
+
+A run that stopped without an answer fails `root_cause`, `runbook` and `claims`. Any `no_hallucinated_ids` or `guardrail` failure fails the whole eval run (FR-41).
+
 ## Adding a case
 
 1. Add it to the scenario's file, with an ID that starts with the scenario number.
