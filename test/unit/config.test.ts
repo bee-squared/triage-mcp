@@ -53,4 +53,31 @@ describe("loadConfig", () => {
 			/ALLOWED_HOSTS: must list at least one host/,
 		);
 	});
+
+	it("lowercases allowlist entries and accepts bracketed IPv6 and extension wildcards", () => {
+		const config = loadConfig({
+			ALLOWED_HOSTS: "Triage.Example.com, [::1]",
+			ALLOWED_ORIGINS: "app.example.com, moz-extension://*",
+		});
+		expect(config.ALLOWED_HOSTS).toEqual(["triage.example.com", "[::1]"]);
+		expect(config.ALLOWED_ORIGINS).toEqual([
+			"app.example.com",
+			"moz-extension://*",
+		]);
+	});
+
+	it("rejects allowlist entries the Host and Origin checks could never match", () => {
+		for (const [name, value] of [
+			["ALLOWED_ORIGINS", "https://app.example.com"],
+			["ALLOWED_ORIGINS", "https://*"],
+			["ALLOWED_HOSTS", "localhost:3000"],
+			["ALLOWED_HOSTS", "example.com/mcp"],
+			["ALLOWED_HOSTS", "::1"],
+			["ALLOWED_HOSTS", "moz-extension://*"],
+		] as const) {
+			expect(() => loadConfig({ [name]: value })).toThrow(
+				new RegExp(`${name}: .*must be a bare hostname`),
+			);
+		}
+	});
 });
