@@ -6,7 +6,7 @@ Each file in `cases/` holds the cases for one scenario (PRD FR-35): a user quest
 |---|---|
 | `id` | `s<scenario number>-<slug>`, for example `s1-checkout-slow`. Used by `pnpm eval --filter`. |
 | `scenario_id` | The data set the server loads. Must match the file name. |
-| `user_story_id` | The PRD story the case stands for (S1: US-11 to US-14, S3: US-16, S4: US-15). |
+| `user_story_id` | The PRD story the case stands for (S1: US-11 to US-14, S2: US-12, S3: US-16, S4: US-15, S5: US-17, S6: US-18). |
 | `question` | What the user asks. |
 | `answer_key.required_tools` | Tools the agent must call at least once. |
 | `answer_key.root_cause_service_id` | The service the answer must name, or `null` when the scorer doesn't apply. |
@@ -36,7 +36,7 @@ A run that stopped without an answer fails `root_cause`, `runbook` and `claims`.
 
 ## Running the evals
 
-`pnpm eval` runs every case 3 times (FR-36) through the same agent loop as `pnpm triage` and prints a scorecard. It needs `ANTHROPIC_API_KEY` and costs money, about $0.08 per trial by the plan's estimate.
+`pnpm eval` runs every case 3 times (FR-36), 19 cases across the 6 scenarios, through the same agent loop as `pnpm triage` and prints a scorecard. It needs `ANTHROPIC_API_KEY` and costs money, about $0.08 per trial by the plan's estimate.
 
 **Spend cap:** **$0.10** per run, about one trial. The user set this on 2026-12-01: no paid eval runs before the final PR (PR 19), then one run at this cap. The cap is checked when each API request starts: no request starts once the ledger has reached it, and only one request can run at a time. A request that starts below the cap can still take the recorded spend over it, by that request's cost (usually a cent or two). `MAX_COST_CEILING_USD` in `env.ts` is the highest limit allowed: `--max-cost` and `EVAL_MAX_COST_USD` can lower it, and a higher value is an error. A later PR, approved by the user, reverts the cap; the technical plan's "Eval spend cap and its revert" lists what that changes and what it costs.
 
