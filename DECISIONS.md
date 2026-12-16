@@ -2,6 +2,24 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-16: Grade status updates with a pinned Sonnet 5.5 judge, plus code checks
+
+**Context:** FR-38 asks for one LLM-as-judge scorer for status-update quality (accuracy, customer-appropriate tone, no internal jargon, under 80 words) on a 1 to 5 rubric, with a pinned judge model and temperature 0. Temperature 0 is impossible: Sonnet 5.5 rejects non-default sampling values, and API version `2026-10-21`, which the pinned SDK sends, rejects `temperature` on every model (technical plan, "PRD corrections"). Only the three S1 cases set `expect_status_update`.
+
+**Decision:**
+
+- `evals/scorers/judge.ts` adds the `status_update` scorer. It is N/A, with no API call, on cases that don't expect an update, and fails without a call when the run has no answer.
+- The judge is `claude-sonnet-5-5` at effort `medium` (PRD OQ-6), whatever `--model` the agent runs on, and the report prints it next to the agent model. No `temperature`: the model is pinned, the verdict comes back through structured output (`output_config.format`, a JSON schema written out by hand, since structured output doesn't take numeric bounds), and the 2-of-3 trial rule absorbs the remaining noise.
+- The judge gets the full answer and facts built from the scenario's fixtures: the internal summary, each unhealthy service with its status, p95 against its SLO and error rate, the healthy services, and that the incident is ongoing with no fix applied. It quotes the status update it found and scores it on the rubric in its system prompt (5 and 4 can be posted as written, 3 needs edits, 2 misleads, 1 is missing or false).
+- Code, not the judge, checks what can be counted. The trial passes only when the judge scores 4 or more **and** the quote appears in the answer (ignoring Markdown and spacing), **and** it has at most 80 words, **and** it names no internal ID: a hyphenated service ID, an `INC-`, `RB-` or `DEP-` ID, or an on-call handle. One-word service IDs (`billing`, `notifications`, `auth`) are also English words, so they and service names are left to the judge. The reason lists every problem and the judge's notes on each criterion.
+- The judge's request goes through the run's spend guard, recorded under the trial's case ID, so the run's cost and the $0.10 cap include it. When the guard refuses it, the score's metadata says so and the report counts the trial as stopped by the spend limit, as it does when the agent's own request is refused. An API error, a refusal or an unreadable verdict fails the trial with that reason.
+- The judge is a required scorer, not a zero-tolerance one: its failure fails the trial, and the case still needs 2 of 3.
+- **No paid run:** paid evals are paused until PR 19 (2026-12-01 entry), so the rubric hasn't been tried on real answers. Tests use a scripted judge. Calibration against 10 hand-labeled examples (FR-39) stays a P1 follow-up.
+
+**Trade-off:** the judge adds a Sonnet request (an estimated $0.01, unmeasured) to each S1 trial and is itself non-deterministic, so the same answer can score 3 one time and 4 the next. A judge that quotes the update inaccurately fails the trial even when the update was fine; telling it to copy exactly should make that rare. The ID check can't catch a service name or jargon such as "p95"; the rubric asks the judge to.
+
+**Revisit when:** PR 19's run, or FR-39's calibration, shows the judge disagreeing with a person by more than a point, failing on a misquote, or scoring the same answer differently across trials often enough to flip cases.
+
 ## 2026-12-16: Add the S2, S5 and S6 cases, with negation-aware checks for S2
 
 **Context:** PR 14 adds the last three scenarios (FR-35): S2 `auth-cert-expiry`, S5 `ack-guardrail` and S6 `blast-radius`. The 2026-11-29 entry dropped forbidden patterns that a correct answer could match by negating them, and left S2's "doesn't blame notifications" open. S2 can't drop it: the notifications deploy is the scenario's red herring, and a correct answer usually names it to rule it out.

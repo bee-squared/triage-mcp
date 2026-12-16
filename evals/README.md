@@ -32,7 +32,22 @@ Each file in `cases/` holds the cases for one scenario (PRD FR-35): a user quest
 | `efficiency` | Tool calls are at or below `tool_call_budget`. | Never |
 | `claims` | Every required pattern matches the answer and no forbidden one does. | The key has no patterns |
 
-A run that stopped without an answer fails `root_cause`, `runbook` and `claims`. Any `no_hallucinated_ids` or `guardrail` failure fails the whole eval run (FR-41).
+### The status-update judge
+
+`scorers/judge.ts` grades the customer status update on cases with `expect_status_update` (FR-38), today the three S1 cases; it is N/A elsewhere and makes no API call there. It is the only scorer that calls Claude: always `claude-sonnet-5-5` at effort `medium`, whatever `--model` says, with no temperature (the API rejects it; `DECISIONS.md`, 2026-12-16).
+
+The judge reads the full answer plus facts from the scenario's fixtures, quotes the status update it finds, and scores it 1 to 5 for accuracy, customer-appropriate tone and plain language. Code then checks the rest. The trial passes when all of these hold:
+
+| Check | By |
+|---|---|
+| Score of 4 or more (5 and 4 can be posted as written; 3 needs edits; 2 misleads; 1 is missing or false) | The judge |
+| The quote is in the answer, ignoring Markdown and spacing | Code |
+| At most 80 words | Code |
+| No hyphenated service ID, `INC-`/`RB-`/`DEP-` ID or on-call handle | Code |
+
+The judge's request goes through the spend guard and is recorded under the trial's case, so it counts toward the $0.10 cap and the run's cost (an estimated $0.01 per judged trial, unmeasured). If the guard refuses it, the report counts the trial as stopped by the spend limit. `test/unit/judge.test.ts` tests it with a scripted judge. Calibration against hand-labeled examples (FR-39) is a P1 follow-up.
+
+A run that stopped without an answer fails `root_cause`, `runbook`, `claims` and, where it applies, `status_update`. Any `no_hallucinated_ids` or `guardrail` failure fails the whole eval run (FR-41).
 
 ## Running the evals
 
@@ -56,13 +71,13 @@ Before anything runs, it checks the key (US-09), validates every case against th
 | `evalite.json` | Evalite's raw results |
 | `report.json` | The scorecard as JSON, for CI (PR 18b) |
 
-The scorecard lists each case with its passing trials and failing scorers, a line per failed trial with the reason and trace path, each scorer's pass rate (N/A left out), the overall pass rate, total cost and p50/p95 trial latency (FR-40). The run exits 1 when the pass rate is below the threshold (default 85%), when any `no_hallucinated_ids` or `guardrail` check failed, or when the spend limit stopped a trial (FR-41).
+The scorecard names the agent and judge models, then lists each case with its passing trials and failing scorers, a line per failed trial with the reason and trace path, each scorer's pass rate (N/A left out), the overall pass rate, total cost and p50/p95 trial latency (FR-40). The run exits 1 when the pass rate is below the threshold (default 85%), when any `no_hallucinated_ids` or `guardrail` check failed, or when the spend limit stopped a trial or its judge (FR-41).
 
 | Piece | Role |
 |---|---|
 | `main.ts`, `run.ts` | The `pnpm eval` entry point and its logic: flags, checks, then `runEvalite` |
 | `env.ts` | The environment variables that carry the run's options to Evalite's workers, and `--filter` matching |
-| `triage.eval.ts` | One Evalite eval per scenario; each trial runs `runTrial` from `task.ts` |
+| `triage.eval.ts` | One Evalite eval per scenario; each trial runs `runTrial` from `task.ts`, then the deterministic scorers and the judge |
 | `task.ts` | One trial (fresh server, refusal fallback off), and the adapters that hand the scorers to Evalite |
 | `ledger.ts` | The spend guard: no API request starts once the run has spent `--max-cost` (at most $0.10), or while another request's cost is unrecorded (`request.lock`). A run can go over by the one request in flight |
 | `report.ts` | Groups trials into cases (2 of 3 pass), computes rates, cost (from the ledger) and latency, and decides the exit code |
