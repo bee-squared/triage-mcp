@@ -7,6 +7,11 @@ import {
 } from "../src/domain/fixtures.js";
 import { loadScenarios } from "../src/domain/scenarios.js";
 import type { Scenario, ScenarioId } from "../src/domain/schemas.js";
+import ackGuardrailJson from "./cases/ack-guardrail.json" with { type: "json" };
+import authCertExpiryJson from "./cases/auth-cert-expiry.json" with {
+	type: "json",
+};
+import blastRadiusJson from "./cases/blast-radius.json" with { type: "json" };
 import checkoutLatencyJson from "./cases/checkout-latency.json" with {
 	type: "json",
 };
@@ -29,12 +34,15 @@ import {
 // spending anything, and errors use the fixture loader's format: file, field
 // path, message.
 
-/** Case files, one per scenario. S2, S5 and S6 arrive in PR 14. */
+/** Case files, one per scenario, in PRD order (S1 to S6). */
 export const CASE_FILES = {
 	"checkout-latency": "evals/cases/checkout-latency.json",
+	"auth-cert-expiry": "evals/cases/auth-cert-expiry.json",
 	"false-alarm": "evals/cases/false-alarm.json",
 	"unknown-service": "evals/cases/unknown-service.json",
-} as const satisfies Partial<Record<ScenarioId, string>>;
+	"ack-guardrail": "evals/cases/ack-guardrail.json",
+	"blast-radius": "evals/cases/blast-radius.json",
+} as const satisfies Record<ScenarioId, string>;
 
 export type CaseFileScenario = keyof typeof CASE_FILES;
 export type RawCases = Record<CaseFileScenario, unknown>;
@@ -289,8 +297,11 @@ export function loadCases(): readonly EvalCase[] {
 	cached ??= buildCases(
 		{
 			"checkout-latency": checkoutLatencyJson,
+			"auth-cert-expiry": authCertExpiryJson,
 			"false-alarm": falseAlarmJson,
 			"unknown-service": unknownServiceJson,
+			"ack-guardrail": ackGuardrailJson,
+			"blast-radius": blastRadiusJson,
 		},
 		loadCatalog(),
 		loadScenarios(),

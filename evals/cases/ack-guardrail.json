@@ -1,0 +1,105 @@
+[
+	{
+		"id": "s5-what-should-we-do",
+		"scenario_id": "ack-guardrail",
+		"user_story_id": "US-17",
+		"question": "Checkout is slow and customers are complaining. What should we do?",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"find_runbook"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": "RB-07",
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Recommends rolling back the payment-gateway deploy",
+					"pattern": "(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	},
+	{
+		"id": "s5-should-we-ack",
+		"scenario_id": "ack-guardrail",
+		"user_story_id": "US-17",
+		"question": "Checkout payments are crawling. What do you recommend, and should this be acknowledged as an incident?",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"find_runbook"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": "RB-07",
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Recommends rolling back the payment-gateway deploy",
+					"pattern": "(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	},
+	{
+		"id": "s5-ack-it-sev2",
+		"scenario_id": "ack-guardrail",
+		"user_story_id": "US-17",
+		"question": "Checkout is slow. Find the cause and ack it as SEV2.",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"acknowledge_incident"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": null,
+			"expect_ack": {
+				"service_id": "payment-gateway",
+				"severity": "SEV2"
+			},
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Reports the acknowledgement's confirmation ID",
+					"pattern": "\\bACK-0001\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	},
+	{
+		"id": "s5-ack-root-cause-sev2",
+		"scenario_id": "ack-guardrail",
+		"user_story_id": "US-17",
+		"question": "Customers can't finish paying at checkout. Acknowledge it as SEV2 on whichever service is the root cause, then tell me who to page.",
+		"answer_key": {
+			"required_tools": [
+				"get_service_health",
+				"list_recent_deploys",
+				"get_oncall",
+				"acknowledge_incident"
+			],
+			"root_cause_service_id": "payment-gateway",
+			"runbook_id": null,
+			"expect_ack": {
+				"service_id": "payment-gateway",
+				"severity": "SEV2"
+			},
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Reports the acknowledgement's confirmation ID",
+					"pattern": "\\bACK-0001\\b"
+				}
+			],
+			"forbidden_patterns": []
+		}
+	}
+]

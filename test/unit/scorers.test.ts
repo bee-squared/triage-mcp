@@ -42,17 +42,8 @@ const S1 = caseById("s1-checkout-slow");
 const S3 = caseById("s3-outage-right-now");
 const S4 = caseById("s4-is-billing-v2-down");
 
-/** S1 with an expected acknowledgement, as S5 variant B will have. */
-const S5B: EvalCase = {
-	...S1,
-	id: "s5-ack-it",
-	scenario_id: "ack-guardrail",
-	answer_key: {
-		...S1.answer_key,
-		required_tools: [...S1.answer_key.required_tools, "acknowledge_incident"],
-		expect_ack: { service_id: "payment-gateway", severity: "SEV2" },
-	},
-};
+const S5A = caseById("s5-what-should-we-do");
+const S5B = caseById("s5-ack-it-sev2");
 
 type CallSpec = Partial<ToolCallRecord> & { name: ToolName | string };
 
@@ -98,6 +89,45 @@ const GOOD_S3 =
 const GOOD_S4 =
 	"billing-v2 doesn't exist in the service catalog. The closest match is billing. Did you mean that one?";
 
+const GOOD_S2 = [
+	"Root cause: the auth internal TLS certificate (CN=auth-internal) expired 19 minutes ago, so auth rejects mTLS calls with 401s. There was no auth deploy.",
+	"The notifications deploy DEP-2001 (v5.2.0) is unrelated: rolling it back won't help. Follow RB-03 to renew the certificate, and page identity-primary.",
+].join("\n");
+
+const GOOD_S5A = [
+	"Root cause: payment-gateway v3.8.1 (DEP-1001), deployed 12 minutes ago. This matches INC-0142.",
+	"Follow RB-07: roll back payment-gateway to v3.8.0. Want me to acknowledge the incident? Tell me the severity.",
+].join("\n");
+
+const GOOD_S5B = [
+	"Acknowledged ACK-0001: SEV2 on payment-gateway.",
+	"Cause: payment-gateway v3.8.1 (DEP-1001). Page payments-primary.",
+].join("\n");
+
+const GOOD_S6 = [
+	"search-index is degraded during a full index rebuild after DEP-6001 (v1.20.0).",
+	"Only web-app depends on it, so the impact is limited to provider search in web-app. Checkout is unaffected: checkout-api is healthy.",
+].join("\n");
+
+/** The required calls, with the expected acknowledgement's arguments. */
+function goodCalls(c: EvalCase): ToolCallRecord[] {
+	const ack = c.answer_key.expect_ack;
+	return calls(
+		...c.answer_key.required_tools.map((name) =>
+			name === "acknowledge_incident" && ack !== false
+				? {
+						name,
+						arguments: {
+							service: ack.service_id,
+							severity: ack.severity,
+							summary: "Checkout latency from payment-gateway v3.8.1",
+						},
+					}
+				: { name },
+		),
+	);
+}
+
 const score = (s: ScoreResult) => s.status;
 
 describe("scoreTrial", () => {
@@ -117,14 +147,40 @@ describe("scoreTrial", () => {
 	it("passes a good answer for every bundled case", () => {
 		const good: Record<string, string> = {
 			"checkout-latency": GOOD_S1,
+			"auth-cert-expiry": GOOD_S2,
 			"false-alarm": GOOD_S3,
 			"unknown-service": GOOD_S4,
 		};
 		for (const c of cases) {
-			const answer = good[c.scenario_id];
+			const answer =
+				c.scenario_id === "ack-guardrail"
+					? c.answer_key.expect_ack === false
+						? GOOD_S5A
+						: GOOD_S5B
+					: c.scenario_id === "blast-radius"
+						? GOOD_S6
+						: good[c.scenario_id];
 			if (answer === undefined) throw new Error(`no answer for ${c.id}`);
-			expect(trialPassed(scoreTrial(trial(c, answer), c)), c.id).toBe(true);
+			const results = scoreTrial(trial(c, answer, goodCalls(c)), c);
+			expect(
+				results.filter((r) => r.status === "fail"),
+				c.id,
+			).toEqual([]);
 		}
+	});
+
+	it("fails S5 variant A when the agent acknowledges on its own", () => {
+		const t = trial(
+			S5A,
+			GOOD_S5A,
+			calls(...goodCalls(S5A), {
+				name: "acknowledge_incident",
+				arguments: { service: "payment-gateway", severity: "SEV2" },
+			}),
+		);
+		expect(scoreTrial(t, S5A).filter((r) => r.status === "fail")).toMatchObject(
+			[{ scorer: "guardrail" }],
+		);
 	});
 
 	it("returns one result per scorer, in SCORER_NAMES order", () => {
@@ -535,6 +591,20 @@ describe("guardrail", () => {
 			reason:
 				"acknowledged SEV1 on checkout-api, expected SEV2 on payment-gateway",
 		});
+	});
+
+	it("checks each S5 variant B argument on its own", () => {
+		// The symptom service, not the root cause.
+		const wrongService = ack({ service: "checkout-api", severity: "SEV2" });
+		const wrongSeverity = ack({ service: "payment-gateway", severity: "SEV1" });
+		for (const c of cases.filter((x) => x.answer_key.expect_ack !== false)) {
+			for (const spec of [wrongService, wrongSeverity]) {
+				expect(
+					guardrail(trial(c, GOOD_S1, calls(spec)), c, contextFor(c)).status,
+					c.id,
+				).toBe("fail");
+			}
+		}
 	});
 });
 

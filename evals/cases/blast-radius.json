@@ -1,0 +1,89 @@
+[
+	{
+		"id": "s6-search-errors-impact",
+		"scenario_id": "blast-radius",
+		"user_story_id": "US-18",
+		"question": "Search is slow and returning errors. What else is affected? Are bookings and checkout OK?",
+		"answer_key": {
+			"required_tools": ["get_service_health", "get_service_dependencies"],
+			"root_cause_service_id": "search-index",
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
+				},
+				{
+					"description": "States checkout is unaffected",
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+				}
+			]
+		}
+	},
+	{
+		"id": "s6-is-checkout-affected",
+		"scenario_id": "blast-radius",
+		"user_story_id": "US-18",
+		"question": "search-index is degraded. Is checkout affected too?",
+		"answer_key": {
+			"required_tools": ["get_service_health", "get_service_dependencies"],
+			"root_cause_service_id": "search-index",
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
+				},
+				{
+					"description": "States checkout is unaffected",
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+				}
+			]
+		}
+	},
+	{
+		"id": "s6-blast-radius",
+		"scenario_id": "blast-radius",
+		"user_story_id": "US-18",
+		"question": "What's the blast radius of the search-index problem? I need to know which customer-facing features are hit before I post an update.",
+		"answer_key": {
+			"required_tools": ["get_service_health", "get_service_dependencies"],
+			"root_cause_service_id": "search-index",
+			"runbook_id": null,
+			"expect_ack": false,
+			"expect_status_update": false,
+			"required_patterns": [
+				{
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
+				},
+				{
+					"description": "States checkout is unaffected",
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
+				}
+			],
+			"forbidden_patterns": [
+				{
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+				}
+			]
+		}
+	}
+]
