@@ -18,6 +18,11 @@ import {
 	type ScorerName,
 	type TrialTrace,
 } from "./scorers/index.js";
+import {
+	JUDGE_SCORER_NAME,
+	type JudgeResult,
+	judgeStatusUpdate,
+} from "./scorers/judge.js";
 
 // One eval trial, and the adapters between our scorers and Evalite. The
 // trial runs the same agent loop as `pnpm triage` (FR-31) against a fresh
@@ -194,6 +199,12 @@ export async function runTrial(
 export interface ScoreMetadata {
 	readonly status: ScoreResult["status"];
 	readonly reason: string;
+	/** The judge only: its 1 to 5 score, or null when it didn't grade. */
+	readonly judge_score?: number | null;
+	/** The judge only: the status update it graded. */
+	readonly status_update?: string | null;
+	/** The judge only: the spend guard refused its request. */
+	readonly spend_limit?: boolean;
 }
 
 export interface EvaliteScore {
@@ -237,6 +248,55 @@ export function evaliteScorer(name: ScorerName): {
 
 /** Every deterministic scorer, in report order. */
 export const EVALITE_SCORERS = SCORER_NAMES.map(evaliteScorer);
+
+/** The judge's result as an Evalite score; `n/a` maps to 1 as above. */
+export function judgeToEvaliteScore(result: JudgeResult): EvaliteScore {
+	return {
+		score: result.status === "fail" ? 0 : 1,
+		metadata: {
+			status: result.status,
+			reason: result.reason,
+			judge_score: result.score,
+			status_update: result.status_update,
+			spend_limit: result.spend_limit,
+		},
+	};
+}
+
+/**
+ * The status-update judge (FR-38) as an Evalite scorer. Its request goes
+ * through the same spend guard as the agent's, recorded under the trial's
+ * case, so the run's cost and cap include the judge. It runs after the
+ * trial's own requests have finished, so it never waits on the request lock.
+ */
+export function evaliteJudge(deps: {
+	readonly createMessage: CreateMessage;
+	/** The spend guard. Omit only in tests. */
+	readonly ledger?: { readonly path: string; readonly maxCostUsd: number };
+}): {
+	name: typeof JUDGE_SCORER_NAME;
+	scorer: (opts: ScorerInput) => Promise<EvaliteScore>;
+} {
+	return {
+		name: JUDGE_SCORER_NAME,
+		scorer: async ({ input, output, expected }) => {
+			const evalCase = fromDataPoint(input, expected);
+			const createMessage = deps.ledger
+				? guardSpend(deps.createMessage, deps.ledger, evalCase.id).createMessage
+				: deps.createMessage;
+			const result = await judgeStatusUpdate(
+				output,
+				evalCase,
+				contextFor(evalCase),
+				{
+					createMessage,
+					isSpendLimit: (error) => error instanceof SpendLimitError,
+				},
+			);
+			return judgeToEvaliteScore(result);
+		},
+	};
+}
 
 /** Extra columns in the Evalite UI: enough to spot a failure at a glance. */
 export function trialColumns(

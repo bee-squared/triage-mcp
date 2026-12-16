@@ -257,7 +257,7 @@ describe("main", () => {
 		const h = await harness();
 		expect(await main([], h.io)).toBe(1);
 		expect(h.out()).toContain(
-			"Eval scorecard: claude-sonnet-5-5, 3 cases x 3 trials",
+			"Eval scorecard: claude-sonnet-5-5 (judge claude-sonnet-5-5), 3 cases x 3 trials",
 		);
 		expect(h.out()).toContain("The spend limit stopped 3 trials from running.");
 		const reportPath = join(

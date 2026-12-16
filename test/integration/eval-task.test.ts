@@ -14,6 +14,7 @@ import type { EvalCase } from "../../evals/schema.js";
 import { SCORER_NAMES } from "../../evals/scorers/index.js";
 import {
 	EVALITE_SCORERS,
+	evaliteJudge,
 	fromDataPoint,
 	guardSpend,
 	runTrial,
@@ -23,7 +24,14 @@ import {
 } from "../../evals/task.js";
 import type { CreateMessage } from "../../src/agent/loop.js";
 import type { Trace } from "../../src/agent/trace.js";
-import { answer, callTools, scripted, toolUse } from "./agent-fakes.js";
+import {
+	answer,
+	callTools,
+	message,
+	scripted,
+	text,
+	toolUse,
+} from "./agent-fakes.js";
 
 // One eval trial end to end with a scripted Claude client: the real agent
 // loop against a fresh in-process server, the trace file, the spend ledger,
@@ -328,5 +336,85 @@ describe("Evalite adapters", () => {
 			{ label: "Cost", value: expect.stringMatching(/^\$\d+\.\d{4}$/) },
 			{ label: "Failed", value: "none" },
 		]);
+	});
+});
+
+describe("the status-update judge in Evalite", () => {
+	const S1 = loadCases().find(
+		(c) => c.id === "s1-p95-alert-status-update",
+	) as EvalCase;
+	const UPDATE =
+		"Some customers may see checkout take longer than usual. Our team is working on it, and we'll update you within 30 minutes.";
+	const output = (finalText: string) =>
+		({
+			case_id: S1.id,
+			question: S1.question,
+			status: "answered",
+			final_text: finalText,
+			tool_calls: [],
+		}) as unknown as Parameters<
+			ReturnType<typeof evaliteJudge>["scorer"]
+		>[0]["output"];
+	const verdict = (score: number) =>
+		message({
+			content: [
+				text(
+					JSON.stringify({
+						status_update: UPDATE,
+						accuracy: "ok",
+						tone: "ok",
+						plain_language: "ok",
+						score,
+					}),
+				),
+			],
+			stop_reason: "end_turn",
+		});
+
+	it("records the judge's cost under the trial's case and keeps its score", async () => {
+		const runDir = await tempDir();
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		const client = scripted([verdict(5)]);
+		const judge = evaliteJudge({ createMessage: client.createMessage, ledger });
+		const { input, expected } = toDataPoint(S1);
+
+		const score = await judge.scorer({
+			input,
+			output: output(`Status update: ${UPDATE}`),
+			expected,
+		});
+		expect(judge.name).toBe("status_update");
+		expect(score).toMatchObject({
+			score: 1,
+			metadata: { status: "pass", judge_score: 5, status_update: UPDATE },
+		});
+		expect(client.requests[0]?.model).toBe("claude-sonnet-5-5");
+		const lines = (await readFile(ledger.path, "utf8")).trim().split("\n");
+		expect(lines.map((l) => JSON.parse(l).case_id)).toEqual([S1.id]);
+		expect(await readSpend(ledger.path)).toBeGreaterThan(0);
+	});
+
+	it("doesn't call the judge once the run is over its limit", async () => {
+		const runDir = await tempDir();
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		await recordSpend(ledger.path, {
+			case_id: "earlier",
+			model: "claude-sonnet-5-5",
+			cost_usd: 0.1,
+		});
+		const client = scripted([verdict(5)]);
+		const judge = evaliteJudge({ createMessage: client.createMessage, ledger });
+		const { input, expected } = toDataPoint(S1);
+
+		const score = await judge.scorer({
+			input,
+			output: output(`Status update: ${UPDATE}`),
+			expected,
+		});
+		expect(client.requests).toHaveLength(0);
+		expect(score).toMatchObject({
+			score: 0,
+			metadata: { status: "fail", spend_limit: true },
+		});
 	});
 });

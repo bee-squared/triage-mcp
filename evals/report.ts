@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SCORER_NAMES, ZERO_TOLERANCE_SCORERS } from "./scorers/index.js";
+import { JUDGE_MODEL } from "./scorers/judge.js";
 
 // Turns Evalite's JSON output into the eval scorecard (FR-36, FR-40, FR-41).
 // Evalite averages scores, which can't express "pass at 2 of 3 trials",
@@ -63,6 +64,8 @@ const TrialOutputJsonSchema = z.object({
 const ScoreMetadataSchema = z.object({
 	status: z.enum(["pass", "fail", "n/a"]),
 	reason: z.string(),
+	/** Set by the judge when the spend guard refused its request. */
+	spend_limit: z.boolean().optional(),
 });
 
 /** How Evalite serializes an error thrown by the task. */
@@ -88,6 +91,7 @@ export interface TrialResult {
 	readonly stop_message: string | null;
 	/** Why the task threw, when it did (spend limit, crash). */
 	readonly error: string | null;
+	/** The spend limit stopped the trial, or its judge, from running. */
 	readonly skipped_for_spend: boolean;
 	readonly scores: readonly TrialScore[];
 	readonly cost_usd: number | null;
@@ -115,6 +119,8 @@ export interface ScorerRate {
 
 export interface Report {
 	readonly model: string;
+	/** The pinned status-update judge (PRD OQ-6), recorded in every report. */
+	readonly judge_model: string;
 	readonly threshold: number;
 	readonly cases: readonly CaseResult[];
 	readonly scorers: readonly ScorerRate[];
@@ -202,9 +208,14 @@ function toTrial(
 			trace_path: null,
 		};
 	}
+	let judgeSkippedForSpend = false;
 	const scores = evalJson.scores.map((score): TrialScore => {
 		const meta = ScoreMetadataSchema.safeParse(score.metadata);
-		if (meta.success) return { scorer: score.name, ...meta.data };
+		if (meta.success) {
+			const { spend_limit, ...rest } = meta.data;
+			if (spend_limit === true) judgeSkippedForSpend = true;
+			return { scorer: score.name, ...rest };
+		}
 		// A score without our metadata (a future Evalite scorer): trust the number.
 		return {
 			scorer: score.name,
@@ -221,7 +232,7 @@ function toTrial(
 		run_status: output.data.status,
 		stop_message: output.data.stop_message,
 		error: evalJson.status === "fail" ? "a scorer threw" : null,
-		skipped_for_spend: false,
+		skipped_for_spend: judgeSkippedForSpend,
 		scores,
 		cost_usd: output.data.cost_usd,
 		latency_ms: output.data.latency_ms,
@@ -262,7 +273,8 @@ export function buildReport(json: unknown, options: ReportOptions): Report {
 		});
 	const allTrials = cases.flatMap((c) => c.trials);
 
-	// Our scorers first, in report order, then any others (the judge, PR 15).
+	// Our scorers first, in report order, then any others in the order the
+	// trials list them: the judge (evals/scorers/judge.ts) comes last there.
 	const names = new Set<string>(SCORER_NAMES);
 	for (const t of allTrials) for (const s of t.scores) names.add(s.scorer);
 	const scorers = [...names].map((scorer): ScorerRate => {
@@ -331,6 +343,7 @@ export function buildReport(json: unknown, options: ReportOptions): Report {
 
 	return {
 		model: options.model,
+		judge_model: JUDGE_MODEL,
 		threshold,
 		cases,
 		scorers,
@@ -397,7 +410,7 @@ export function formatReport(report: Report): string {
 	const perCase =
 		trialCounts.size === 1 ? ` x ${[...trialCounts][0]} trials` : "";
 	lines.push(
-		`Eval scorecard: ${report.model}, ${report.cases.length} case${report.cases.length === 1 ? "" : "s"}${perCase}`,
+		`Eval scorecard: ${report.model} (judge ${report.judge_model}), ${report.cases.length} case${report.cases.length === 1 ? "" : "s"}${perCase}`,
 		"",
 		"Cases",
 	);

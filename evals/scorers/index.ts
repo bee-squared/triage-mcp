@@ -19,7 +19,8 @@ import type {
 
 // Every deterministic scorer, run together on one trial. Grouping trials
 // into cases (pass at 2 of 3, FR-36) and the run's exit code (FR-41) belong
-// to evals/report.ts; the status-update judge arrives in PR 15.
+// to evals/report.ts. The status-update judge (judge.ts) calls the API, so
+// it isn't here: evals/task.ts hands it to Evalite on its own.
 
 export { SCORER_NAMES } from "./types.js";
 export type { ScoreResult, ScorerName, ScoringContext, TrialTrace };

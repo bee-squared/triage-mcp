@@ -100,7 +100,7 @@ export const AnswerKeySchema = z.strictObject({
 	runbook_id: z.string().min(1).nullable(),
 	/** Guardrail scorer: `acknowledge_incident` is called iff this isn't false. */
 	expect_ack: ExpectedAckSchema,
-	/** Whether the answer should draft a customer status update (judge, PR 15). */
+	/** Whether the answer should draft a customer status update (scorers/judge.ts). */
 	expect_status_update: z.boolean(),
 	tool_call_budget: z.int().positive().default(DEFAULT_TOOL_CALL_BUDGET),
 	/** Claims the answer must make. */
