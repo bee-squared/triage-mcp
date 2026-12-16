@@ -7,6 +7,7 @@ describe("loadConfig", () => {
 			SCENARIO: "checkout-latency",
 			ALLOWED_HOSTS: ["localhost", "127.0.0.1"],
 			RATE_LIMIT_PER_MINUTE: 60,
+			PORT: 3000,
 		});
 	});
 
@@ -22,13 +23,17 @@ describe("loadConfig", () => {
 				SCENARIO: "blast-radius",
 				ANTHROPIC_API_KEY: "test-key",
 				ALLOWED_HOSTS: " triage.example.com , localhost,",
+				ALLOWED_ORIGINS: "app.example.com",
 				RATE_LIMIT_PER_MINUTE: "120",
+				PORT: "0",
 			}),
 		).toEqual({
 			SCENARIO: "blast-radius",
 			ANTHROPIC_API_KEY: "test-key",
 			ALLOWED_HOSTS: ["triage.example.com", "localhost"],
+			ALLOWED_ORIGINS: ["app.example.com"],
 			RATE_LIMIT_PER_MINUTE: 120,
+			PORT: 0,
 		});
 	});
 
@@ -39,12 +44,40 @@ describe("loadConfig", () => {
 		);
 	});
 
-	it("rejects a bad rate limit and an empty host list", () => {
+	it("rejects a bad rate limit, port and an empty host list", () => {
+		expect(() => loadConfig({ PORT: "70000" })).toThrow(/PORT: /);
 		expect(() => loadConfig({ RATE_LIMIT_PER_MINUTE: "lots" })).toThrow(
 			/RATE_LIMIT_PER_MINUTE: /,
 		);
 		expect(() => loadConfig({ ALLOWED_HOSTS: ",," })).toThrow(
 			/ALLOWED_HOSTS: must list at least one host/,
 		);
+	});
+
+	it("lowercases allowlist entries and accepts bracketed IPv6 and extension wildcards", () => {
+		const config = loadConfig({
+			ALLOWED_HOSTS: "Triage.Example.com, [::1]",
+			ALLOWED_ORIGINS: "app.example.com, moz-extension://*",
+		});
+		expect(config.ALLOWED_HOSTS).toEqual(["triage.example.com", "[::1]"]);
+		expect(config.ALLOWED_ORIGINS).toEqual([
+			"app.example.com",
+			"moz-extension://*",
+		]);
+	});
+
+	it("rejects allowlist entries the Host and Origin checks could never match", () => {
+		for (const [name, value] of [
+			["ALLOWED_ORIGINS", "https://app.example.com"],
+			["ALLOWED_ORIGINS", "https://*"],
+			["ALLOWED_HOSTS", "localhost:3000"],
+			["ALLOWED_HOSTS", "example.com/mcp"],
+			["ALLOWED_HOSTS", "::1"],
+			["ALLOWED_HOSTS", "moz-extension://*"],
+		] as const) {
+			expect(() => loadConfig({ [name]: value })).toThrow(
+				new RegExp(`${name}: .*must be a bare hostname`),
+			);
+		}
 	});
 });
