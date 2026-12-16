@@ -10,6 +10,7 @@ import { ledgerPath } from "./ledger.js";
 import { type AnswerKey, type EvalCase, scenarioNumber } from "./schema.js";
 import {
 	EVALITE_SCORERS,
+	evaliteJudge,
 	runTrial,
 	type TrialInput,
 	type TrialOutput,
@@ -54,6 +55,10 @@ function caseById(id: string): EvalCase {
 	return found;
 }
 
+const ledger = { path: ledgerPath(runDir), maxCostUsd };
+// The judge (FR-38) always runs on its pinned model, whatever --model says.
+const judge = evaliteJudge({ createMessage, ledger });
+
 for (const scenario of SCENARIO_IDS) {
 	const data = cases.filter((c) => c.scenario_id === scenario).map(toDataPoint);
 	if (data.length === 0) continue;
@@ -67,9 +72,9 @@ for (const scenario of SCENARIO_IDS) {
 					createMessage,
 					model,
 					runDir,
-					ledger: { path: ledgerPath(runDir), maxCostUsd },
+					ledger,
 				}),
-			scorers: EVALITE_SCORERS,
+			scorers: [...EVALITE_SCORERS, judge],
 			columns: ({ output, scores }) => trialColumns(output, scores),
 		},
 	);

@@ -200,6 +200,65 @@ describe("pass and fail rules", () => {
 	});
 });
 
+describe("the status-update judge in the report", () => {
+	/** Adds a judge score to every trial of a case. */
+	function withJudge(
+		json: EvaliteOutput,
+		caseId: string,
+		metadata: Record<string, unknown>,
+	): EvaliteOutput {
+		for (const e of json.suites.flatMap((s) => s.evals)) {
+			if ((e.input as { id: string }).id !== caseId) continue;
+			e.scores.push({
+				name: "status_update",
+				score: metadata.status === "fail" ? 0 : 1,
+				metadata,
+			});
+		}
+		return json;
+	}
+
+	it("records the pinned judge model (PRD OQ-6)", () => {
+		expect(buildReport(sample, { model: MODEL }).judge_model).toBe(
+			"claude-sonnet-5-5",
+		);
+	});
+
+	it("fails a trial on a failed judge and lists the judge after our scorers", () => {
+		const report = buildReport(
+			withJudge(withoutS4(), "s1-checkout-slow", {
+				status: "fail",
+				reason: "judge scored 2/5 (needs 4)",
+				judge_score: 2,
+			}),
+			{ model: MODEL },
+		);
+		const s1 = report.cases.find((c) => c.case_id === "s1-checkout-slow");
+		expect(s1?.passed).toBe(false);
+		expect(report.scorers.at(-1)).toMatchObject({
+			scorer: "status_update",
+			passed: 0,
+			failed: 3,
+		});
+		expect(report.spend_limit_hit).toBe(false);
+	});
+
+	it("counts a judge the spend limit stopped as stopped by the limit", () => {
+		const report = buildReport(
+			withJudge(withoutS4(), "s1-checkout-slow", {
+				status: "fail",
+				reason: "not judged: Spend limit reached",
+				spend_limit: true,
+			}),
+			{ model: MODEL },
+		);
+		expect(report.spend_limit_hit).toBe(true);
+		expect(report.failures).toContain(
+			"The spend limit stopped 3 trials from running.",
+		);
+	});
+});
+
 describe("requiredPasses and percentile", () => {
 	it("needs 2 of 3 (FR-36), else a majority", () => {
 		expect(requiredPasses(3)).toBe(2);
@@ -221,7 +280,7 @@ describe("formatReport", () => {
 
 	it("prints per-case results, scorer rates, overall, cost and latency (FR-40)", () => {
 		expect(text).toContain(
-			"Eval scorecard: claude-sonnet-5-5, 3 cases x 3 trials",
+			"Eval scorecard: claude-sonnet-5-5 (judge claude-sonnet-5-5), 3 cases x 3 trials",
 		);
 		expect(text).toMatch(/PASS {2}s1-checkout-slow +3\/3 +-/);
 		expect(text).toMatch(/FAIL {2}s4-is-billing-v2-down +0\/3 +not run \(3\)/);
