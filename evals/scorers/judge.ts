@@ -21,8 +21,9 @@ import {
 // - The judge model finds the status update in the answer, quotes it, and
 //   scores it against the rubric. Accuracy, tone and plain language need
 //   judgment.
-// - Code checks what can be counted: the quote really is in the answer, the
-//   update is at most 80 words, and it names no internal ID (a hyphenated
+// - Code checks what can be counted: the quote really is in the answer, and
+//   the paragraph it sits in (so a partial quote hides nothing) is at most
+//   80 words and names no internal ID (a hyphenated
 //   service ID, an incident, runbook or deploy ID, an on-call handle). A
 //   model can't count words reliably, and these rules shouldn't depend on
 //   its mood.
@@ -179,14 +180,70 @@ export function wordCount(text: string): number {
 }
 
 /**
- * Whether the judge's quote appears in the answer, ignoring Markdown and
- * spacing. The judge is told to copy it exactly; if it rewrote the update
- * instead, its word count and ID checks would grade text the agent never
- * wrote.
+ * Splits an answer into blocks: paragraphs separated by blank lines, with a
+ * Markdown blockquote kept as one block even across its `>` blank lines, and
+ * a switch between quoted and plain lines starting a new block.
  */
-export function quoteInAnswer(quote: string, answer: string): boolean {
+function blocks(answer: string): string[] {
+	const out: string[][] = [];
+	let current: string[] = [];
+	let quoted: boolean | undefined;
+	for (const line of answer.split("\n")) {
+		if (line.trim() === "") {
+			if (current.length > 0) out.push(current);
+			current = [];
+			quoted = undefined;
+			continue;
+		}
+		const isQuoted = /^\s{0,3}>/.test(line);
+		if (quoted !== undefined && isQuoted !== quoted && current.length > 0) {
+			out.push(current);
+			current = [];
+		}
+		current.push(line);
+		quoted = isQuoted;
+	}
+	if (current.length > 0) out.push(current);
+	return out.map((lines) => lines.join("\n"));
+}
+
+/**
+ * The status update as the answer has it: every block the judge's quote
+ * touches, whole, so a judge that quotes only the first sentences can't
+ * hide the rest of the update from the word and ID checks. A leading label
+ * line such as "**Status update:**" is dropped unless the quote includes
+ * it. Matching ignores Markdown, spacing and case. Undefined when the quote
+ * isn't in the answer: the judge rewrote the update rather than copying it,
+ * and its text can't be checked.
+ */
+export function updateBlock(quote: string, answer: string): string | undefined {
 	const q = plain(quote).toLowerCase();
-	return q !== "" && plain(answer).toLowerCase().includes(q);
+	if (q === "") return undefined;
+	const parts = blocks(answer);
+	const texts = parts.map((b) => plain(b).toLowerCase());
+	// Blocks joined as plain() joins lines, so a quote can span two blocks.
+	const starts: number[] = [];
+	let joined = "";
+	for (const text of texts) {
+		if (joined !== "") joined += " ";
+		starts.push(joined.length);
+		joined += text;
+	}
+	const at = joined.indexOf(q);
+	if (at === -1) return undefined;
+	const end = at + q.length;
+	const first = starts.findLastIndex((start) => start <= at);
+	const last = starts.findLastIndex((start) => start < end);
+	const lines = parts
+		.slice(first, last + 1)
+		.join("\n\n")
+		.split("\n");
+	while (lines.length > 1) {
+		const label = plain(lines[0] ?? "").toLowerCase();
+		if (!label.endsWith(":") || q.includes(label)) break;
+		lines.shift();
+	}
+	return lines.join("\n");
 }
 
 /**
@@ -251,8 +308,9 @@ export function gradeVerdict(
 			score: verdict.score,
 		});
 	}
+	const block = updateBlock(update, answer);
 	const extra = { score: verdict.score, status_update: update };
-	if (!quoteInAnswer(update, answer)) {
+	if (block === undefined) {
 		return result(
 			"fail",
 			"the judge's quote of the status update isn't in the answer, so the update couldn't be checked",
@@ -263,11 +321,12 @@ export function gradeVerdict(
 	if (verdict.score < PASS_SCORE) {
 		problems.push(`judge scored ${verdict.score}/5 (needs ${PASS_SCORE})`);
 	}
-	const words = wordCount(update);
+	// The checks read the whole block, not just what the judge quoted.
+	const words = wordCount(block);
 	if (words > MAX_STATUS_UPDATE_WORDS) {
 		problems.push(`${words} words (at most ${MAX_STATUS_UPDATE_WORDS})`);
 	}
-	const ids = internalIds(update, context);
+	const ids = internalIds(block, context);
 	if (ids.length > 0) problems.push(`names internal IDs: ${ids.join(", ")}`);
 	const notes = `accuracy: ${verdict.accuracy} tone: ${verdict.tone} plain language: ${verdict.plain_language}`;
 	if (problems.length > 0) {

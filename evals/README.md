@@ -42,8 +42,8 @@ The judge reads the full answer plus facts from the scenario's fixtures, quotes 
 |---|---|
 | Score of 4 or more (5 and 4 can be posted as written; 3 needs edits; 2 misleads; 1 is missing or false) | The judge |
 | The quote is in the answer, ignoring Markdown and spacing | Code |
-| At most 80 words | Code |
-| No hyphenated service ID, `INC-`/`RB-`/`DEP-` ID or on-call handle | Code |
+| At most 80 words, counted over every paragraph the quote touches, so a partial quote hides nothing | Code |
+| No hyphenated service ID, `INC-`/`RB-`/`DEP-` ID or on-call handle in those paragraphs | Code |
 
 The judge's request goes through the spend guard and is recorded under the trial's case, so it counts toward the $0.10 cap and the run's cost (an estimated $0.01 per judged trial, unmeasured). If the guard refuses it, the report counts the trial as stopped by the spend limit. `test/unit/judge.test.ts` tests it with a scripted judge. Calibration against hand-labeled examples (FR-39) is a P1 follow-up.
 

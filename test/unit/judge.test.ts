@@ -12,7 +12,7 @@ import {
 	judgeFacts,
 	judgeStatusUpdate,
 	parseVerdict,
-	quoteInAnswer,
+	updateBlock,
 	VERDICT_JSON_SCHEMA,
 	type Verdict,
 	VerdictSchema,
@@ -211,6 +211,21 @@ describe("gradeVerdict", () => {
 		expect(result.reason).toMatch(/^\d+ words \(at most 80\)/);
 	});
 
+	it("checks the whole paragraph when the judge quotes only part of it", () => {
+		const first = "We're investigating slow checkout.";
+		const rest = `${"Payments may take longer than usual to complete. ".repeat(10)}The cause is payment-gateway.`;
+		const answer = `Diagnosis.\n\n**Status update:**\n${first} ${rest}`;
+		const result = gradeVerdict(
+			verdict({ status_update: first, score: 5 }),
+			answer,
+			context,
+		);
+		expect(result.status).toBe("fail");
+		expect(result.reason).toMatch(/^\d+ words \(at most 80\)/);
+		expect(result.reason).toContain("names internal IDs: payment-gateway");
+		expect(result.status_update).toBe(first);
+	});
+
 	it("fails an update that names internal IDs, listing every problem", () => {
 		const leaky =
 			"Checkout is slow because of payment-gateway (INC-0142). We are rolling back.";
@@ -235,14 +250,39 @@ describe("the code checks", () => {
 	});
 
 	it("finds a quote through Markdown and line breaks", () => {
+		const answer =
+			"Diagnosis first.\n\n> **Checkout** is slow.\n> We are on it.";
+		expect(updateBlock("Checkout is slow. We are on it.", answer)).toBe(
+			"> **Checkout** is slow.\n> We are on it.",
+		);
+		expect(updateBlock("Checkout is down.", "Checkout is slow.")).toBe(
+			undefined,
+		);
+		expect(updateBlock("  ", ANSWER)).toBe(undefined);
+	});
+
+	it("widens a partial quote to its whole paragraph or blockquote", () => {
+		const answer =
+			"Root cause: payment-gateway.\n\n**Status update:**\n> Checkout is slow.\n>\n> We are on it.\n\nPage payments-primary.";
+		expect(updateBlock("Checkout is slow.", answer)).toBe(
+			"> Checkout is slow.\n>\n> We are on it.",
+		);
+	});
+
+	it("drops a label line the quote leaves out, keeps one it includes", () => {
+		const answer = "Status update for customers:\nCheckout is slow.";
+		expect(updateBlock("Checkout is slow.", answer)).toBe("Checkout is slow.");
 		expect(
-			quoteInAnswer(
-				"Checkout is slow. We are on it.",
-				"> **Checkout** is slow.\n> We are on it.",
-			),
-		).toBe(true);
-		expect(quoteInAnswer("Checkout is down.", "Checkout is slow.")).toBe(false);
-		expect(quoteInAnswer("  ", ANSWER)).toBe(false);
+			updateBlock("Status update for customers: Checkout is slow.", answer),
+		).toBe(answer);
+	});
+
+	it("covers every block a quote spans", () => {
+		const answer =
+			"Intro.\n\nCheckout is slow.\n\nWe are on it. Next update soon.\n\nOutro.";
+		expect(updateBlock("Checkout is slow. We are on it.", answer)).toBe(
+			"Checkout is slow.\n\nWe are on it. Next update soon.",
+		);
 	});
 
 	it("flags IDs no customer would write, not plain words", () => {
