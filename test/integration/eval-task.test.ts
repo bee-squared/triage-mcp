@@ -7,6 +7,7 @@ import {
 	ledgerPath,
 	readSpend,
 	recordSpend,
+	requestLockPath,
 	SpendLimitError,
 } from "../../evals/ledger.js";
 import type { EvalCase } from "../../evals/schema.js";
@@ -14,11 +15,13 @@ import { SCORER_NAMES } from "../../evals/scorers/index.js";
 import {
 	EVALITE_SCORERS,
 	fromDataPoint,
+	guardSpend,
 	runTrial,
 	toDataPoint,
 	toEvaliteScore,
 	trialColumns,
 } from "../../evals/task.js";
+import type { CreateMessage } from "../../src/agent/loop.js";
 import type { Trace } from "../../src/agent/trace.js";
 import { answer, callTools, scripted, toolUse } from "./agent-fakes.js";
 
@@ -155,6 +158,101 @@ describe("runTrial", () => {
 			}),
 		).rejects.toBeInstanceOf(SpendLimitError);
 		expect(client.requests).toHaveLength(0);
+	});
+
+	it("starts no request while a timed-out trial's request is still running", async () => {
+		const runDir = await tempDir();
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		// The first trial's request hangs, as when Evalite's timeout moves on
+		// to the next trial while it is still running.
+		const slow = s3Client();
+		let finish = () => {};
+		const gate = new Promise<void>((resolve) => {
+			finish = resolve;
+		});
+		const hanging: CreateMessage = async (params) => {
+			await gate;
+			return slow.createMessage(params);
+		};
+		const abandoned = runTrial(S3, {
+			createMessage: hanging,
+			model: "claude-sonnet-5-5",
+			runDir,
+			ledger,
+		});
+		await expect
+			.poll(() =>
+				readFile(requestLockPath(ledger.path), "utf8").catch(() => ""),
+			)
+			.not.toBe("");
+
+		const next = s3Client();
+		const error = await runTrial(S3, {
+			createMessage: next.createMessage,
+			model: "claude-sonnet-5-5",
+			runDir,
+			ledger,
+		}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SpendLimitError);
+		expect(next.requests).toHaveLength(0);
+
+		// Once the slow request's cost is recorded, requests run again.
+		finish();
+		await abandoned;
+		expect(await readSpend(ledger.path)).toBeCloseTo(0.006);
+		await expect(
+			runTrial(S3, {
+				createMessage: s3Client().createMessage,
+				model: "claude-sonnet-5-5",
+				runDir,
+				ledger,
+			}),
+		).resolves.toMatchObject({ status: "answered" });
+	});
+
+	it("frees the request slot after an API error, which isn't billed", async () => {
+		const runDir = await tempDir();
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		const output = await runTrial(S3, {
+			createMessage: scripted([new Error("socket hang up")]).createMessage,
+			model: "claude-sonnet-5-5",
+			runDir,
+			ledger,
+		});
+		expect(output.status).toBe("api_error");
+		await expect(
+			runTrial(S3, {
+				createMessage: s3Client().createMessage,
+				model: "claude-sonnet-5-5",
+				runDir,
+				ledger,
+			}),
+		).resolves.toMatchObject({ status: "answered" });
+	});
+
+	it("stops every later request in the run when a cost can't be recorded", async () => {
+		const runDir = await tempDir();
+		const ledger = { path: ledgerPath(runDir), maxCostUsd: 0.1 };
+		const client = s3Client();
+		const guard = guardSpend(client.createMessage, ledger, S3.id, async () => {
+			throw new Error("ENOSPC: no space left on device");
+		});
+		await expect(
+			guard.createMessage({} as Parameters<CreateMessage>[0]),
+		).rejects.toThrow("ENOSPC");
+		// The request ran and was billed, but its cost is unknown.
+		expect(client.requests).toHaveLength(1);
+
+		const next = s3Client();
+		await expect(
+			runTrial(S3, {
+				createMessage: next.createMessage,
+				model: "claude-sonnet-5-5",
+				runDir,
+				ledger,
+			}),
+		).rejects.toBeInstanceOf(SpendLimitError);
+		expect(next.requests).toHaveLength(0);
 	});
 
 	it("grades an API failure instead of throwing", async () => {

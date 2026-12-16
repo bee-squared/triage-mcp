@@ -130,6 +130,11 @@ export interface Report {
 	readonly cost_usd: number;
 	/** Trials whose cost couldn't be priced; excluded from `cost_usd`. */
 	readonly unpriced_trials: number;
+	/**
+	 * API requests the ledger couldn't price; excluded from `cost_usd`, so
+	 * the real spend is higher. 0 without a ledger.
+	 */
+	readonly unpriced_requests: number;
 	/** Per-trial agent latency, nearest-rank percentiles. Null with no runs. */
 	readonly latency_ms: { readonly p50: number; readonly p95: number } | null;
 	readonly zero_tolerance_failures: readonly {
@@ -148,8 +153,10 @@ export interface Report {
 export interface ReportOptions {
 	readonly model: string;
 	readonly threshold?: number;
-	/** The spend ledger's total for the run (evals/ledger.ts). */
+	/** The spend ledger's priced total for the run (evals/ledger.ts). */
 	readonly ledgerSpendUsd?: number;
+	/** Requests in the ledger that couldn't be priced. */
+	readonly ledgerUnpricedRequests?: number;
 }
 
 /** Trials a case needs to pass: 2 of 3, or a majority of a different count. */
@@ -332,6 +339,7 @@ export function buildReport(json: unknown, options: ReportOptions): Report {
 		trials: allTrials.length,
 		cost_usd: options.ledgerSpendUsd ?? priced.reduce((sum, c) => sum + c, 0),
 		unpriced_trials: ran.length - priced.length,
+		unpriced_requests: options.ledgerUnpricedRequests ?? 0,
 		latency_ms:
 			latencies.length === 0
 				? null
@@ -440,7 +448,19 @@ export function formatReport(report: Report): string {
 		]).map((line) => `  ${line}`),
 	);
 
-	const cost = `$${report.cost_usd.toFixed(4)}${report.unpriced_trials > 0 ? ` (${report.unpriced_trials} trial${report.unpriced_trials === 1 ? "" : "s"} unpriced)` : ""}`;
+	const unpriced = [
+		...(report.unpriced_trials > 0
+			? [
+					`${report.unpriced_trials} trial${report.unpriced_trials === 1 ? "" : "s"} unpriced`,
+				]
+			: []),
+		...(report.unpriced_requests > 0
+			? [
+					`plus ${report.unpriced_requests} request${report.unpriced_requests === 1 ? "" : "s"} that couldn't be priced`,
+				]
+			: []),
+	];
+	const cost = `$${report.cost_usd.toFixed(4)}${unpriced.length > 0 ? ` (${unpriced.join("; ")})` : ""}`;
 	lines.push(
 		"",
 		`Overall  ${report.passed_cases}/${report.cases.length} cases passed (${formatPercent(Math.round(report.pass_rate * 10) / 10)}), threshold ${report.threshold}%`,

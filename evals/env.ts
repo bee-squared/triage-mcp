@@ -36,6 +36,25 @@ export const EVAL_TRACE_ROOT = join(DEFAULT_TRACE_DIR, "eval");
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Loads `.env.local` and `.env` if they exist, as `pnpm triage` does. Both
+ * `pnpm eval` (evals/main.ts) and `pnpm eval:ui` (evalite.config.ts) call
+ * this before Evalite starts its workers, which inherit the environment.
+ * loadEnvFile never overrides a variable that is already set, so the shell
+ * wins over .env.local, which wins over .env.
+ */
+export function loadEnvFiles(
+	files: readonly string[] = [".env.local", ".env"],
+): void {
+	for (const file of files) {
+		try {
+			process.loadEnvFile(file);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		}
+	}
+}
+
 /** A run directory named after the time it started, safe on every OS. */
 export function runDirFor(date: Date, root: string = EVAL_TRACE_ROOT): string {
 	return join(root, date.toISOString().replace(/[:.]/g, "-"));

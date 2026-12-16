@@ -38,7 +38,7 @@ A run that stopped without an answer fails `root_cause`, `runbook` and `claims`.
 
 `pnpm eval` runs every case 3 times (FR-36) through the same agent loop as `pnpm triage` and prints a scorecard. It needs `ANTHROPIC_API_KEY` and costs money, about $0.08 per trial by the plan's estimate.
 
-**Spend cap:** a run can spend at most **$0.10**, about one trial. The user set this on 2026-12-01: no paid eval runs before the final PR (PR 19), then one run at this cap. `MAX_COST_CEILING_USD` in `env.ts` is a ceiling: `--max-cost` and `EVAL_MAX_COST_USD` can lower it, and a higher value is an error. A later PR, approved by the user, reverts the cap; the technical plan's "Eval spend cap and its revert" lists what that changes and what it costs.
+**Spend cap:** **$0.10** per run, about one trial. The user set this on 2026-12-01: no paid eval runs before the final PR (PR 19), then one run at this cap. The cap is checked when each API request starts: no request starts once the ledger has reached it, and only one request can run at a time. A request that starts below the cap can still take the recorded spend over it, by that request's cost (usually a cent or two). `MAX_COST_CEILING_USD` in `env.ts` is the highest limit allowed: `--max-cost` and `EVAL_MAX_COST_USD` can lower it, and a higher value is an error. A later PR, approved by the user, reverts the cap; the technical plan's "Eval spend cap and its revert" lists what that changes and what it costs.
 
 ```sh
 pnpm eval --filter s1-checkout-slow      # one case
@@ -64,7 +64,7 @@ The scorecard lists each case with its passing trials and failing scorers, a lin
 | `env.ts` | The environment variables that carry the run's options to Evalite's workers, and `--filter` matching |
 | `triage.eval.ts` | One Evalite eval per scenario; each trial runs `runTrial` from `task.ts` |
 | `task.ts` | One trial (fresh server, refusal fallback off), and the adapters that hand the scorers to Evalite |
-| `ledger.ts` | The spend guard: no API request starts once the run has spent `--max-cost` (at most $0.10). A run can go over by the one request in flight |
+| `ledger.ts` | The spend guard: no API request starts once the run has spent `--max-cost` (at most $0.10), or while another request's cost is unrecorded (`request.lock`). A run can go over by the one request in flight |
 | `report.ts` | Groups trials into cases (2 of 3 pass), computes rates, cost (from the ledger) and latency, and decides the exit code |
 | `../evalite.config.ts` | 3 trials, 180 s timeout, one trial at a time (part of the cap), no Evalite threshold |
 

@@ -3,7 +3,12 @@ import { type CreateMessage, runAgent } from "../src/agent/loop.js";
 import { connectInProcess } from "../src/agent/mcp.js";
 import { costUsd, type TokenUsage } from "../src/agent/pricing.js";
 import { type Trace, writeTrace } from "../src/agent/trace.js";
-import { assertUnderLimit, recordSpend, SpendLimitError } from "./ledger.js";
+import {
+	acquireRequestSlot,
+	assertUnderLimit,
+	recordSpend,
+	SpendLimitError,
+} from "./ledger.js";
 import type { AnswerKey, EvalCase } from "./schema.js";
 import {
 	contextFor,
@@ -68,16 +73,19 @@ export interface TrialDeps {
 }
 
 /**
- * Wraps the API caller with the spend guard: every request checks the
- * ledger first and records its own cost after. When the guard refuses,
- * `stopped` holds the error, so the trial can be reported as stopped by the
- * limit rather than as an API failure. The fallback is off in evals, so the
- * top-level usage covers the whole request.
+ * Wraps the API caller with the spend guard: every request claims the run's
+ * request slot and checks the ledger first, and records its own cost after
+ * (evals/ledger.ts). When the guard refuses, `stopped` holds the error, so
+ * the trial can be reported as stopped by the limit rather than as an API
+ * failure. The fallback is off in evals, so the top-level usage covers the
+ * whole request.
  */
 export function guardSpend(
 	createMessage: CreateMessage,
 	ledger: { readonly path: string; readonly maxCostUsd: number },
 	caseId: string,
+	/** Writes a cost to the ledger. Replaced only in tests. */
+	record: typeof recordSpend = recordSpend,
 ): {
 	createMessage: CreateMessage;
 	stopped: () => SpendLimitError | undefined;
@@ -86,15 +94,25 @@ export function guardSpend(
 	return {
 		stopped: () => stopped,
 		createMessage: async (params) => {
+			let slot: Awaited<ReturnType<typeof acquireRequestSlot>>;
 			try {
-				await assertUnderLimit(ledger.path, ledger.maxCostUsd);
+				slot = await acquireRequestSlot(ledger.path, ledger.maxCostUsd, caseId);
 			} catch (error) {
 				if (error instanceof SpendLimitError) stopped = error;
 				throw error;
 			}
-			const response = await createMessage(params);
+			let response: Awaited<ReturnType<CreateMessage>>;
+			try {
+				response = await createMessage(params);
+			} catch (error) {
+				// The API returned an error, which isn't billed.
+				await slot.release();
+				throw error;
+			}
 			const { usage } = response;
-			await recordSpend(ledger.path, {
+			// If this write fails, the slot stays claimed: the cost is unknown,
+			// so no later request in the run may start.
+			await record(ledger.path, {
 				case_id: caseId,
 				model: response.model,
 				cost_usd: costUsd(response.model, {
@@ -104,6 +122,7 @@ export function guardSpend(
 					cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
 				}),
 			});
+			await slot.release();
 			return response;
 		},
 	};

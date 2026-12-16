@@ -166,6 +166,7 @@ At $0.10 a run covers about one trial (the plan estimates about $0.075 per trial
 
 - **Revert:** remove the ceiling and restore a configurable default. The PRD's $5, or a lower value the user picks from measured costs. Set `maxConcurrency` back to about 6. Relax the `CLAUDE.md` rule back to "ask before every run". Update `.env.example`, the `/eval` command and `evals/README.md`, and add a DECISIONS.md entry that supersedes the cap.
 - **Keep:** the per-request ledger check. It only narrows the overshoot and costs nothing.
+- **Rework:** the request lock (`request.lock` in `evals/ledger.ts`, added in PR 13's review). It lets one API request run at a time across the whole run, which closes two gaps: a trial that outlives Evalite's timeout keeps its request running while the next trial starts, and a failed ledger write would leave a cost uncounted. With `maxConcurrency` back at 6 it would make the trials take turns, so the run would be no faster. Replace it with one lock per request that reserves an upper bound on that request's cost (from `max_tokens` and the prompt size), or accept an overshoot of up to 6 requests in flight.
 - **Order:** use PR 19's $0.10 run to measure the real cost per trial first, then set the new default from that number rather than from the estimate.
 
 Cost risks once the cap is reverted (estimates from the plan's unmeasured $0.075 per trial on Sonnet 5.5):

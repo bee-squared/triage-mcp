@@ -1,13 +1,16 @@
 import { defineConfig } from "evalite/config";
-import { ensureRunDir } from "./evals/env.js";
+import { ensureRunDir, loadEnvFiles } from "./evals/env.js";
 
 // Evalite settings for `pnpm eval` and `pnpm eval:ui` (technical plan,
 // "Project code still needed").
 
 // Evalite loads this file in the main process before it starts its workers,
-// and the workers inherit the environment. `pnpm eval` has already chosen a
-// run directory; plain `evalite watch` gets a fresh one here, so each UI
+// and the workers inherit the environment. Plain `evalite watch` (`pnpm
+// eval:ui`) doesn't go through evals/main.ts, so the .env files are loaded
+// here too; for `pnpm eval` this changes nothing. `pnpm eval` has already
+// chosen a run directory; `evalite watch` gets a fresh one here, so each UI
 // session has its own traces and its own spend ledger.
+loadEnvFiles();
 ensureRunDir(process.env);
 
 export default defineConfig({
@@ -15,9 +18,12 @@ export default defineConfig({
 	trialCount: 3,
 	// An agent trial makes several model calls; Evalite's 30 s default is
 	// too short for one.
+	// When a trial outlives this, Vitest starts the next one without
+	// stopping it. The spend guard's request lock (evals/ledger.ts) keeps
+	// the cap anyway: no request starts while another's cost is unrecorded.
 	testTimeout: 180_000,
-	// One trial at a time, so only one request can be in flight when the
-	// $0.10 spend cap is crossed (evals/ledger.ts). Part of the spend cap the
+	// One trial at a time, so trials don't wait on each other's request lock
+	// (evals/ledger.ts). Part of the spend cap the
 	// user set on 2026-12-01: a full run this way would break the 10-minute
 	// NFR, so the planned revert sets this back to about 6 (technical plan,
 	// "Eval spend cap and its revert").

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,6 +7,7 @@ import {
 	EVAL_ENV,
 	ensureRunDir,
 	filterCases,
+	loadEnvFiles,
 	MAX_COST_CEILING_USD,
 	matchesTerm,
 	parseMaxCost,
@@ -14,10 +15,13 @@ import {
 	unmatchedTerms,
 } from "../../evals/env.js";
 import {
+	acquireRequestSlot,
 	assertUnderLimit,
 	ledgerPath,
+	readLedger,
 	readSpend,
 	recordSpend,
+	requestLockPath,
 	SpendLimitError,
 } from "../../evals/ledger.js";
 
@@ -166,9 +170,69 @@ describe("spend ledger", () => {
 		);
 	});
 
+	it("keeps the priced total apart from the unpriced requests", async () => {
+		const path = await freshLedger();
+		await recordSpend(path, entry(0.01));
+		await recordSpend(path, entry(null));
+		await recordSpend(path, entry(0.02));
+		const totals = await readLedger(path);
+		expect(totals.knownUsd).toBeCloseTo(0.03);
+		expect(totals.unpricedRequests).toBe(1);
+	});
+
+	it("lets one request at a time hold the slot, across callers", async () => {
+		const path = await freshLedger();
+		const slot = await acquireRequestSlot(path, 0.1, "a");
+		const error = await acquireRequestSlot(path, 0.1, "b").catch(
+			(e: unknown) => e,
+		);
+		expect(error).toBeInstanceOf(SpendLimitError);
+		expect((error as Error).message).toContain(
+			"another request's cost isn't in the ledger yet",
+		);
+		// A trial checking before it starts is refused too.
+		await expect(assertUnderLimit(path, 0.1)).rejects.toBeInstanceOf(
+			SpendLimitError,
+		);
+		await slot.release();
+		const next = await acquireRequestSlot(path, 0.1, "b");
+		await next.release();
+	});
+
+	it("frees the slot when the limit refuses a request", async () => {
+		const path = await freshLedger();
+		await recordSpend(path, entry(0.1));
+		await expect(acquireRequestSlot(path, 0.1, "a")).rejects.toThrow(
+			"$0.1000 spent of the $0.1 limit",
+		);
+		await expect(readFile(requestLockPath(path))).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
 	it("fails closed on a corrupt ledger", async () => {
 		const path = await freshLedger();
 		await writeFile(path, '{"cost_usd":0.1}\nnot json\n', "utf8");
 		await expect(readSpend(path)).rejects.toThrow(/line 2 is not valid JSON/);
+	});
+});
+
+describe("loadEnvFiles", () => {
+	it("loads files in order without overriding what is already set, and skips missing ones", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "eval-envfiles-"));
+		const local = join(dir, ".env.local");
+		const base = join(dir, ".env");
+		await writeFile(local, "EVAL_TEST_A=local\n", "utf8");
+		await writeFile(base, "EVAL_TEST_A=base\nEVAL_TEST_B=base\n", "utf8");
+		process.env.EVAL_TEST_B = "shell";
+		try {
+			loadEnvFiles([join(dir, "missing"), local, base]);
+			expect(process.env.EVAL_TEST_A).toBe("local");
+			expect(process.env.EVAL_TEST_B).toBe("shell");
+		} finally {
+			delete process.env.EVAL_TEST_A;
+			delete process.env.EVAL_TEST_B;
+			await rm(dir, { recursive: true, force: true });
+		}
 	});
 });

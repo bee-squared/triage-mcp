@@ -135,6 +135,33 @@ describe("parseRunArgs", () => {
 		});
 		expect(parseRunArgs(["s1"], {})).toMatchObject({ kind: "error" });
 	});
+
+	it("rejects a blank --threshold but accepts an explicit 0", () => {
+		// Number("") is 0, which would pass every run.
+		for (const blank of ["", "  "]) {
+			expect(parseRunArgs(["--threshold", blank], {})).toMatchObject({
+				kind: "error",
+				message: expect.stringContaining("--threshold"),
+			});
+		}
+		expect(parseRunArgs(["--threshold", "0"], {})).toMatchObject({
+			kind: "run",
+			options: { threshold: 0 },
+		});
+	});
+
+	it("rejects a blank --max-cost, but a blank EVAL_MAX_COST_USD means the default", () => {
+		for (const blank of ["", "  "]) {
+			expect(parseRunArgs(["--max-cost", blank], {})).toMatchObject({
+				kind: "error",
+				message: expect.stringContaining("--max-cost"),
+			});
+		}
+		expect(parseRunArgs([], { EVAL_MAX_COST_USD: "" })).toMatchObject({
+			kind: "run",
+			options: { maxCostUsd: 0.1 },
+		});
+	});
 });
 
 describe("main", () => {
@@ -265,6 +292,33 @@ describe("main", () => {
 		});
 		await main([], h.io);
 		expect(h.out()).toContain("Cost     $0.0425 over 9 trials");
+	});
+
+	it("keeps the ledger's priced subtotal and counts its unpriced requests", async () => {
+		const h = await harness({
+			write: async (path) => {
+				await copyFile(SAMPLE, path);
+				const ledger = join(dirname(path), "spend.jsonl");
+				const base = {
+					case_id: "s1-checkout-slow",
+					model: "claude-sonnet-5-5",
+				};
+				await recordSpend(ledger, { ...base, cost_usd: 0.0425 });
+				await recordSpend(ledger, { ...base, cost_usd: null });
+			},
+		});
+		await main([], h.io);
+		expect(h.out()).toContain(
+			"Cost     $0.0425 (plus 1 request that couldn't be priced) over 9 trials",
+		);
+		const report = JSON.parse(
+			await readFile(
+				join(h.env[EVAL_ENV.runDir] as string, "report.json"),
+				"utf8",
+			),
+		) as Report;
+		expect(report.cost_usd).toBeCloseTo(0.0425);
+		expect(report.unpriced_requests).toBe(1);
 	});
 
 	it("exits 0 when the run passes", async () => {

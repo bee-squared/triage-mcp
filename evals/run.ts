@@ -20,7 +20,7 @@ import {
 	runDirFor,
 	unmatchedTerms,
 } from "./env.js";
-import { ledgerPath, readSpend } from "./ledger.js";
+import { ledgerPath, readLedger } from "./ledger.js";
 import {
 	buildReport,
 	DEFAULT_THRESHOLD,
@@ -81,17 +81,30 @@ export function parseRunArgs(argv: readonly string[], env: Env): ParseResult {
 			message: `Unknown model "${model}". Use one of: ${AGENT_MODELS.join(", ")}.`,
 		};
 	}
-	const threshold = Number(values.threshold ?? DEFAULT_THRESHOLD);
+	// Number("") is 0, so a blank operand would silently pass every run.
+	const threshold =
+		values.threshold === undefined
+			? DEFAULT_THRESHOLD
+			: values.threshold.trim() === ""
+				? Number.NaN
+				: Number(values.threshold);
 	if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
 		return {
 			kind: "error",
 			message: `--threshold must be a percentage from 0 to 100, got "${values.threshold}".`,
 		};
 	}
+	// A blank flag is a mistake; a blank variable (as in .env.example) means
+	// the default.
+	const maxCostFlag = values["max-cost"];
 	const maxCost =
-		values["max-cost"] !== undefined
-			? parseMaxCost(values["max-cost"], "--max-cost")
-			: parseMaxCost(env[EVAL_ENV.maxCost]);
+		maxCostFlag === undefined
+			? parseMaxCost(env[EVAL_ENV.maxCost])
+			: maxCostFlag.trim() === ""
+				? {
+						error: `--max-cost must be a positive number of US dollars, got "${maxCostFlag}".`,
+					}
+				: parseMaxCost(maxCostFlag, "--max-cost");
 	if (typeof maxCost !== "number") {
 		return { kind: "error", message: maxCost.error };
 	}
@@ -220,15 +233,19 @@ export async function main(
 		return 1;
 	}
 	// The ledger is the billing record: it also counts trials the cap stopped
-	// partway. No ledger means no request was ever sent.
-	const ledgerSpend = existsSync(ledgerPath(runDir))
-		? await readSpend(ledgerPath(runDir))
+	// partway, and requests it couldn't price. No ledger means no request was
+	// ever sent, so the trials' own costs are used.
+	const ledger = existsSync(ledgerPath(runDir))
+		? await readLedger(ledgerPath(runDir))
 		: undefined;
 	const report = buildReport(json, {
 		model: options.model,
 		threshold: options.threshold,
-		...(ledgerSpend !== undefined && Number.isFinite(ledgerSpend)
-			? { ledgerSpendUsd: ledgerSpend }
+		...(ledger !== undefined
+			? {
+					ledgerSpendUsd: ledger.knownUsd,
+					ledgerUnpricedRequests: ledger.unpricedRequests,
+				}
 			: {}),
 	});
 	const reportPath = join(runDir, "report.json");
