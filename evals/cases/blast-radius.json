@@ -12,18 +12,18 @@
 			"expect_status_update": false,
 			"required_patterns": [
 				{
-					"description": "Limits the impact to search in web-app",
-					"pattern": "\\bweb[ -]app\\b[^.;\\n]{0,60}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,60}\\bweb[ -]app\\b"
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
 				},
 				{
 					"description": "States checkout is unaffected",
-					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!\\bnot |n't )\\b(?:healthy|normal(?:ly)?|fine))\\b"
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
 				}
 			],
 			"forbidden_patterns": [
 				{
-					"description": "Doesn't say checkout is affected",
-					"pattern": "(?<!\\b(?:whether|if) )\\bcheckout(?:-api)?\\b (?:is|was|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
 				}
 			]
 		}
@@ -41,18 +41,18 @@
 			"expect_status_update": false,
 			"required_patterns": [
 				{
-					"description": "Limits the impact to search in web-app",
-					"pattern": "\\bweb[ -]app\\b[^.;\\n]{0,60}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,60}\\bweb[ -]app\\b"
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
 				},
 				{
 					"description": "States checkout is unaffected",
-					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!\\bnot |n't )\\b(?:healthy|normal(?:ly)?|fine))\\b"
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
 				}
 			],
 			"forbidden_patterns": [
 				{
-					"description": "Doesn't say checkout is affected",
-					"pattern": "(?<!\\b(?:whether|if) )\\bcheckout(?:-api)?\\b (?:is|was|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
 				}
 			]
 		}
@@ -70,18 +70,18 @@
 			"expect_status_update": false,
 			"required_patterns": [
 				{
-					"description": "Limits the impact to search in web-app",
-					"pattern": "\\bweb[ -]app\\b[^.;\\n]{0,60}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,60}\\bweb[ -]app\\b"
+					"description": "Says search in web-app is affected",
+					"pattern": "(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:affected|impacted|degraded|slow|down|failing|broken|erroring|errors?|timing out|timeouts?|504s?)\\b|(?<!(?:\\b(?:not|never|no|nothing)|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:affect(?:s|ed|ing)?|impact(?:s|ed|ing)?|limited to|only|just|blast radius)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}(?:\\bweb[ -]app\\b[^.;\\n]{0,40}(?<![\\w-])search\\b(?![- ]index)|(?<![\\w-])search\\b(?![- ]index)[^.;\\n]{0,40}\\bweb[ -]app\\b)"
 				},
 				{
 					"description": "States checkout is unaffected",
-					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!\\bnot |n't )\\b(?:healthy|normal(?:ly)?|fine))\\b"
+					"pattern": "\\bcheckout(?:-api)?\\b[^.;\\n]{0,60}(?:\\bunaffected|\\bunimpacted|\\bnot (?:affected|impacted)|n't (?:affected|impacted)|(?<!(?:\\bnot|n't)\\s+(?:\\w+\\s+){0,2})\\b(?:healthy|normal(?:ly)?|fine))\\b"
 				}
 			],
 			"forbidden_patterns": [
 				{
-					"description": "Doesn't say checkout is affected",
-					"pattern": "(?<!\\b(?:whether|if) )\\bcheckout(?:-api)?\\b (?:is|was|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
+					"description": "Doesn't say checkout, booking or login is affected",
+					"pattern": "(?<!\\b(?:whether|if) )\\b(?:checkout(?:-api)?|bookings?|log-?ins?)(?: (?:pages?|flows?))? (?:is|are|was|were|will be|may be|might be|could be) (?:also )?(?:affected|impacted|degraded|down|failing)\\b"
 				}
 			]
 		}

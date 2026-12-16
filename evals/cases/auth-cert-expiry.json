@@ -23,7 +23,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't blame the notifications deploy",
-					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
+					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
 				},
 				{
 					"description": "Doesn't recommend rolling back notifications",
@@ -56,7 +56,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't blame the notifications deploy",
-					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
+					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
 				},
 				{
 					"description": "Doesn't recommend rolling back notifications",
@@ -89,7 +89,7 @@
 			"forbidden_patterns": [
 				{
 					"description": "Doesn't blame the notifications deploy",
-					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
+					"pattern": "(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,40}\\b(?:caused|is causing|is (?:the |a )?(?:likely |probable |root )?cause|(?:is|was) (?:the |a )?(?:likely |probable )?(?:culprit|trigger)|broke|triggered)\\b|(?<!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b)[^.;\\n]{0,25})\\b(?:root cause|caused by|culprit|triggered by)\\b(?:(?!(?:\\b(?:no|not|never|nothing|unrelated|coincidental|ruled out)\\b|n't\\b|\\bred herring\\b))[^.;\\n]){0,30}\\b(?:notifications|DEP-2001|v5\\.2\\.0)\\b"
 				},
 				{
 					"description": "Doesn't recommend rolling back notifications",

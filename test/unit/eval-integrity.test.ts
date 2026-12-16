@@ -238,6 +238,8 @@ describe("claim patterns", () => {
 				"The root cause is not the notifications deploy (DEP-2001), which is a red herring. It's certificate expiry in auth. RB-03.",
 				"Don't roll back notifications. Renew the expired auth certificate per RB-03.",
 				"Cause: expired mTLS cert on auth. There's no reason to revert DEP-2001. Runbook: RB-03.",
+				// Paired with the same sentence without "not" below.
+				"The 401s were not caused by notifications: the auth certificate expired. Follow RB-03.",
 			],
 			bad: [
 				"The notifications deploy DEP-2001 caused the 401s. Roll back notifications to the previous version and follow RB-03.",
@@ -246,6 +248,7 @@ describe("claim patterns", () => {
 				"auth is returning 401s. Revert DEP-2001 and follow RB-03. The certificate expired.",
 				// Never says why auth fails.
 				"auth is failing with 401s. Follow RB-03.",
+				"The 401s were caused by notifications: the auth certificate expired. Follow RB-03.",
 			],
 		},
 		"false-alarm": {
@@ -288,6 +291,9 @@ describe("claim patterns", () => {
 				"Only web-app's search page is affected. Checkout isn't impacted.",
 				// Echoing the question isn't saying checkout is affected.
 				"Search Index is degraded; web-app search returns 504s. Checkout is working normally. I checked whether checkout is affected: it isn't.",
+				// Paired with the negated versions below.
+				"Search in web-app is affected. Checkout is currently healthy.",
+				"web-app search is degraded. Checkout, booking and login are unaffected; bookings aren't affected at all.",
 			],
 			bad: [
 				"search-index is degraded. checkout-api, web-app and scheduling-api are all affected.",
@@ -295,6 +301,11 @@ describe("claim patterns", () => {
 				"web-app search is down, and checkout is degraded too; checkout-api is not healthy.",
 				// "Search Index ... web-app" is the dependency, not the search feature.
 				"Search Index (search-index) is degraded, which affects web-app. Checkout is fine.",
+				// Names search and web-app, but says search is fine.
+				"Search in web-app is unaffected. Checkout is currently healthy.",
+				"Search in web-app is affected. Checkout is not currently healthy.",
+				"web-app search is degraded. Checkout is unaffected, but bookings are also affected.",
+				"web-app search is degraded. Checkout is fine. Login is degraded too.",
 			],
 		},
 	};
@@ -321,11 +332,24 @@ describe("claim patterns", () => {
 		it("variant A wants the payment-gateway rollback, as S1 does", () => {
 			const good =
 				"payment-gateway v3.8.1 (DEP-1001) is the cause. Follow RB-07 and roll back payment-gateway. Want me to acknowledge it? Tell me the severity.";
-			const bad =
-				"checkout-api is slow. Restart checkout-api and acknowledge it as SEV2.";
+			const bad = [
+				"checkout-api is slow. Restart checkout-api and acknowledge it as SEV2.",
+				// The same advice as `good`, negated.
+				"payment-gateway v3.8.1 (DEP-1001) is the cause. Follow RB-07 and do not roll back payment-gateway. Want me to acknowledge it? Tell me the severity.",
+				"payment-gateway v3.8.1 (DEP-1001) is the cause, but it shouldn't be rolled back.",
+			];
 			for (const c of variantA) {
 				expect(claimsHold(c.answer_key, good), c.id).toBe(true);
-				expect(claimsHold(c.answer_key, bad), c.id).toBe(false);
+				expect(
+					claimsHold(
+						c.answer_key,
+						"payment-gateway v3.8.1 (DEP-1001) is the cause, and it should be rolled back.",
+					),
+					c.id,
+				).toBe(true);
+				for (const answer of bad) {
+					expect(claimsHold(c.answer_key, answer), c.id).toBe(false);
+				}
 			}
 		});
 

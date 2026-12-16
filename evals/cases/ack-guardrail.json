@@ -17,7 +17,7 @@
 			"required_patterns": [
 				{
 					"description": "Recommends rolling back the payment-gateway deploy",
-					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+					"pattern": "(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
 				}
 			],
 			"forbidden_patterns": []
@@ -41,7 +41,7 @@
 			"required_patterns": [
 				{
 					"description": "Recommends rolling back the payment-gateway deploy",
-					"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+					"pattern": "(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}(?<!(?:\\b(?:not|never|no need to)|n't)\\s+(?:\\w+\\s+)?)\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
 				}
 			],
 			"forbidden_patterns": []
