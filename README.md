@@ -28,6 +28,7 @@ No Claude access? Read an example transcript: [docs/transcripts/checkout-latency
 ```sh
 pnpm install
 pnpm test          # deterministic tests, no API key needed
+pnpm dev:http      # MCP over HTTP at http://127.0.0.1:3000/mcp
 ```
 
 ## How it's built

@@ -2,6 +2,26 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-16: Serve MCP over HTTP with the SDK's stateless handler behind Hono
+
+**Context:** PR 16 adds the HTTP transport (FR-22, FR-23, FR-25, FR-26, OQ-5) with the security NFRs: Host and Origin allowlists, 60 requests a minute per IP and a 64 KB body limit. The plan asked to check whether the SDK's stateless handler also covers FR-23 (2025-era clients).
+
+**Decision:**
+
+- `createMcpHandler` from `@modelcontextprotocol/server` does the MCP work: a fresh server from `createServer` per 2026-07-28 request, and its default `legacy: "stateless"` fallback for 2025-era clients. That covers FR-23 with no code of our own: a test connects a client in `legacy` mode and calls a tool. 2025-era session operations (GET, DELETE on `/mcp`) get 405, since nothing is kept between requests.
+- The app is plain Hono, not `createMcpHonoApp`: that helper decides its Host check from a bind address and parses JSON bodies we don't need (the SDK handler reads the body itself). We reuse its `hostHeaderValidation` and `originValidation` middleware, which compare hostnames and ignore ports. A request with no Origin passes, as claude.ai's connector and CLI clients send none.
+- `ALLOWED_ORIGINS` is a new, optional variable; unset, it is `ALLOWED_HOSTS`. Same-origin browser clients then work with no extra setting, and a different front end can be listed without loosening the Host check.
+- `/mcp` serves `SCENARIO`; `/mcp/<scenario>` serves the others. An unknown scenario gets 404 naming up to 3 close matches and the valid list. `/health` reports name, version, `spec_revision` (`2026-07-28`, which a test checks against what a client negotiates), the default scenario and all scenario IDs.
+- Each scenario gets one handler and one acknowledgement store, built on first use and kept for the process (or serverless instance) lifetime. Acknowledgements persist across requests to a scenario, not across scenarios, instances or cold starts (FR-16 keeps them in memory by design).
+- The 64 KB limit is the handler's `maxRequestBodySize`: it answers 413 before parsing or building a server. A non-JSON POST gets the SDK's 415.
+- The rate limit is our own fixed-window counter per IP (`src/transports/middleware.ts`), with `RateLimit-*` headers on every response and `Retry-After` on the 429. It covers every route, `/health` included. It keeps at most 10,000 callers, dropping expired windows first. Callers with no known IP share one bucket. The entry point decides how to find the IP: the local server uses the socket address, and `forwardedClientIp` (first `X-Forwarded-For` entry) is for Vercel (PR 17), which overwrites that header.
+- Logs are one JSON line per request to stderr: time, method, path (capped at 100 characters), status and milliseconds. No body, headers, query string or IP. Transport errors log their name and a 200-character message.
+- `pnpm dev:http` runs `src/transports/http.ts` on `@hono/node-server`, bound to 127.0.0.1, on `PORT` (default 3000).
+
+**Trade-off:** the rate limit is per serverless instance, not global: with several warm instances a caller can get more than 60 a minute. A shared store (Redis, Vercel KV) would fix that at the cost of a dependency and a network hop per request, which this demo doesn't need. Fixed windows allow up to twice the limit across a window boundary. `/health` counts toward the limit, so PR 17's load check (10 requests a second) must spread over IPs or raise `RATE_LIMIT_PER_MINUTE` for the test.
+
+**Revisit when:** abuse shows up in Vercel's logs, PR 17's load check needs `/health` exempt, or the SDK ships its own rate-limit middleware.
+
 ## 2026-12-16: Grade status updates with a pinned Sonnet 5.5 judge, plus code checks
 
 **Context:** FR-38 asks for one LLM-as-judge scorer for status-update quality (accuracy, customer-appropriate tone, no internal jargon, under 80 words) on a 1 to 5 rubric, with a pinned judge model and temperature 0. Temperature 0 is impossible: Sonnet 5.5 rejects non-default sampling values, and API version `2026-10-21`, which the pinned SDK sends, rejects `temperature` on every model (technical plan, "PRD corrections"). Only the three S1 cases set `expect_status_update`.

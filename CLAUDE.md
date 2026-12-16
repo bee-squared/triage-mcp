@@ -8,14 +8,11 @@ MCP server that lets an AI assistant triage outages for "Fernhill", a fictional 
 - `pnpm typecheck` - `tsc --noEmit`
 - `pnpm test` - unit + integration tests (no API key needed, must stay under 30s)
 - `pnpm dev` - run the stdio server with tsx (SCENARIO defaults to `checkout-latency`)
+- `pnpm dev:http` - run the HTTP server on `127.0.0.1:3000` (`/mcp`, `/mcp/<scenario>`, `/health`; `PORT`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `RATE_LIMIT_PER_MINUTE`)
 - `pnpm inspect` - open MCP Inspector (pinned 2.16.0, via `pnpm dlx`) against the stdio server
 - `pnpm triage "<question>"` - run the CLI agent (`--model`, `--scenario`, `--help`; needs ANTHROPIC_API_KEY, costs money; traces go to `.traces/`)
 - `pnpm eval` - run the eval suite and print the scorecard (`--filter`, `--model`, `--threshold`, `--max-cost`, `--help`; needs ANTHROPIC_API_KEY, costs money, capped at $0.10 per run; paused until PR 19, see Evals). Traces and `report.json` go to `.traces/eval/<run>/`
 - `pnpm eval:ui` - run the eval suite in watch mode with Evalite's UI (`evalite watch`; costs money on every rerun, $0.10 cap per session; paused until PR 19)
-
-Planned, not in `package.json` until their entry points exist:
-
-- `pnpm dev:http` - run the HTTP server (`tsx src/transports/http.ts`); add when that entry point exists
 
 Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 
@@ -28,6 +25,7 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 - `src/resources/`, `src/prompts/` - runbook/catalog resources, `triage_outage` prompt
 - `src/server.ts` - server factory shared by both transports
 - `src/transports/stdio.ts`, `src/transports/http.ts` - entry points
+- `src/transports/http-app.ts` - the Hono app both HTTP hosts serve (local Node now, Vercel in PR 17); `middleware.ts` holds the rate limit and request log
 - `src/agent/` - the agent loop, MCP bridge, system prompt, traces and pricing (shared by the CLI and evals; never fork it)
 - `src/cli/` - the `pnpm triage` CLI (`triage-cli.ts` holds the logic, `triage.ts` is the entry point)
 - `evals/` - cases with answer keys, scorers, `triage.eval.ts`, and the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger)
