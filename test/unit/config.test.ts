@@ -7,6 +7,7 @@ describe("loadConfig", () => {
 			SCENARIO: "checkout-latency",
 			ALLOWED_HOSTS: ["localhost", "127.0.0.1"],
 			RATE_LIMIT_PER_MINUTE: 60,
+			PORT: 3000,
 		});
 	});
 
@@ -22,13 +23,17 @@ describe("loadConfig", () => {
 				SCENARIO: "blast-radius",
 				ANTHROPIC_API_KEY: "test-key",
 				ALLOWED_HOSTS: " triage.example.com , localhost,",
+				ALLOWED_ORIGINS: "app.example.com",
 				RATE_LIMIT_PER_MINUTE: "120",
+				PORT: "0",
 			}),
 		).toEqual({
 			SCENARIO: "blast-radius",
 			ANTHROPIC_API_KEY: "test-key",
 			ALLOWED_HOSTS: ["triage.example.com", "localhost"],
+			ALLOWED_ORIGINS: ["app.example.com"],
 			RATE_LIMIT_PER_MINUTE: 120,
+			PORT: 0,
 		});
 	});
 
@@ -39,7 +44,8 @@ describe("loadConfig", () => {
 		);
 	});
 
-	it("rejects a bad rate limit and an empty host list", () => {
+	it("rejects a bad rate limit, port and an empty host list", () => {
+		expect(() => loadConfig({ PORT: "70000" })).toThrow(/PORT: /);
 		expect(() => loadConfig({ RATE_LIMIT_PER_MINUTE: "lots" })).toThrow(
 			/RATE_LIMIT_PER_MINUTE: /,
 		);

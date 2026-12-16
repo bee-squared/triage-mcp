@@ -18,8 +18,17 @@ const EnvSchema = z.object({
 	SCENARIO: z.enum(SCENARIO_IDS).default(DEFAULT_SCENARIO),
 	/** Only the triage CLI and evals need this; the server never reads it. */
 	ANTHROPIC_API_KEY: z.string().optional(),
+	/** Hostnames the HTTP transport accepts in the Host header (port-agnostic). */
 	ALLOWED_HOSTS: csv.default(["localhost", "127.0.0.1"]),
+	/**
+	 * Hostnames accepted in a browser's Origin header. Unset means the same
+	 * list as ALLOWED_HOSTS. Requests with no Origin (non-browser clients,
+	 * claude.ai's connector) always pass.
+	 */
+	ALLOWED_ORIGINS: csv.optional(),
 	RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(60),
+	/** Port for `pnpm dev:http`. 0 picks a free port. */
+	PORT: z.coerce.number().int().min(0).max(65_535).default(3000),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
