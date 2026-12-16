@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { loadConfig } from "../config.js";
+import { loadConfig, loadEnvFiles } from "../config.js";
 import { loadScenarios } from "../domain/scenarios.js";
 import { SERVER_NAME, SERVER_VERSION } from "../server.js";
 import { createHttpApp } from "./http-app.js";
@@ -9,11 +9,19 @@ import { createHttpApp } from "./http-app.js";
 // 127.0.0.1. Vercel uses its own entry (PR 17), with the same app. Logs go
 // to stderr, like the stdio server's.
 
+/** Startup and fatal messages, prefixed for people reading the terminal. */
 const log = (message: string): void => {
 	process.stderr.write(`${SERVER_NAME}: ${message}\n`);
 };
 
+/** Request and transport-error records: bare JSON lines, one per record. */
+const logJson = (line: string): void => {
+	process.stderr.write(`${line}\n`);
+};
+
 try {
+	// The shell wins over .env.local, which wins over .env.
+	loadEnvFiles();
 	const config = loadConfig();
 	// Fail at startup on a bad fixture, not on the first request (FR-2).
 	loadScenarios();
@@ -25,7 +33,7 @@ try {
 		// Nothing in front of a local server rewrites X-Forwarded-For, so use
 		// the socket's address, which a client can't fake.
 		clientIp: (c) => getConnInfo(c).remote.address,
-		log,
+		log: logJson,
 	});
 	const server = serve(
 		{ fetch: app.fetch, port: config.PORT, hostname: "127.0.0.1" },

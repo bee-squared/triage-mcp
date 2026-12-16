@@ -1,4 +1,7 @@
 import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
 	Client,
 	StreamableHTTPClientTransport,
@@ -303,6 +306,65 @@ describe("Host and Origin allowlists (FR-25)", () => {
 	});
 });
 
+describe("CORS for browser clients on a listed origin", () => {
+	const ORIGIN = `https://${HOST}`;
+	const preflight = (app: Hono, origin: string, path = "/mcp") =>
+		app.request(`https://${HOST}${path}`, {
+			method: "OPTIONS",
+			headers: {
+				host: HOST,
+				origin,
+				"access-control-request-method": "POST",
+				"access-control-request-headers":
+					"content-type, mcp-protocol-version, mcp-method",
+			},
+		});
+
+	it("answers a preflight from a listed origin on /mcp and /mcp/<scenario>", async () => {
+		const app = makeApp();
+		for (const path of ["/mcp", "/mcp/blast-radius"]) {
+			const response = await preflight(app, ORIGIN, path);
+			expect(response.status).toBe(204);
+			expect(response.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+			expect(response.headers.get("access-control-allow-methods")).toMatch(
+				/POST/,
+			);
+			expect(response.headers.get("access-control-allow-headers")).toBe(
+				"content-type,mcp-protocol-version,mcp-method",
+			);
+		}
+	});
+
+	it("refuses a preflight from a foreign origin", async () => {
+		const app = makeApp();
+		const response = await preflight(app, "https://evil.example.net");
+		expect(response.status).toBe(403);
+		expect(response.headers.get("access-control-allow-origin")).toBeNull();
+	});
+
+	it("adds CORS headers to MCP responses for a listed origin, and none without an Origin", async () => {
+		const app = makeApp();
+		const browser = await post(app, ping, { origin: ORIGIN });
+		expect(browser.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+		expect(browser.headers.get("access-control-expose-headers")).toMatch(
+			/MCP-Protocol-Version/,
+		);
+		const connector = await post(app, ping);
+		expect(connector.headers.get("access-control-allow-origin")).toBeNull();
+	});
+
+	it("doesn't count preflights toward the rate limit, and a 429 stays readable", async () => {
+		const app = makeApp({ rateLimitPerMinute: 1 });
+		const ip = { "x-forwarded-for": "203.0.113.7" };
+		const call = () => post(app, ping, { origin: ORIGIN, ...ip });
+		expect((await preflight(app, ORIGIN)).status).toBe(204);
+		expect((await call()).status).not.toBe(429);
+		const limited = await call();
+		expect(limited.status).toBe(429);
+		expect(limited.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+	});
+});
+
 describe("rate limit (60/min/IP NFR)", () => {
 	it("answers 429 with Retry-After past the limit, per IP, until the window resets", async () => {
 		let time = 0;
@@ -335,6 +397,17 @@ describe("rate limit (60/min/IP NFR)", () => {
 
 		time = 60_000;
 		expect((await health("203.0.113.7")).status).toBe(200);
+	});
+
+	it("counts IPv6 callers by /64 prefix", async () => {
+		const app = makeApp({ rateLimitPerMinute: 1 });
+		const health = (ip: string) =>
+			app.request(`https://${HOST}/health`, {
+				headers: { host: HOST, "x-forwarded-for": ip },
+			});
+		expect((await health("2001:db8:1:2::1")).status).toBe(200);
+		expect((await health("2001:db8:1:2:ffff::9")).status).toBe(429);
+		expect((await health("2001:db8:1:3::1")).status).toBe(200);
 	});
 
 	it("puts callers with no known IP in one shared bucket", async () => {
@@ -373,13 +446,17 @@ describe("request log", () => {
 });
 
 describe("HTTP entry point", { timeout: 20_000 }, () => {
-	it("starts on the configured port and serves /health, logging to stderr", async () => {
-		const child = spawn("node_modules/.bin/tsx", ["src/transports/http.ts"], {
-			env: {
-				PATH: process.env.PATH ?? "",
-				PORT: "0",
-				SCENARIO: "blast-radius",
-			},
+	const TSX = resolve("node_modules/.bin/tsx");
+	const ENTRY = resolve("src/transports/http.ts");
+
+	it("reads .env, serves /health and logs requests as bare JSON lines on stderr", async () => {
+		// Run from a scratch directory whose .env sets the port and scenario,
+		// as `pnpm dev:http` would read the project's.
+		const dir = mkdtempSync(join(tmpdir(), "triage-http-"));
+		writeFileSync(join(dir, ".env"), "PORT=0\nSCENARIO=blast-radius\n");
+		const child = spawn(TSX, [ENTRY], {
+			cwd: dir,
+			env: { PATH: process.env.PATH ?? "" },
 			stdio: ["ignore", "pipe", "pipe"],
 		});
 		let stdout = "";
@@ -387,12 +464,13 @@ describe("HTTP entry point", { timeout: 20_000 }, () => {
 		child.stdout.on("data", (chunk: Buffer) => {
 			stdout += chunk.toString();
 		});
+		const exited = new Promise((done) => child.once("exit", done));
 		try {
-			const url = await new Promise<string>((resolve, reject) => {
+			const url = await new Promise<string>((ready, reject) => {
 				child.stderr.on("data", (chunk: Buffer) => {
 					stderr += chunk.toString();
 					const match = stderr.match(/at (http:\/\/127\.0\.0\.1:\d+)\/mcp/);
-					if (match?.[1]) resolve(match[1]);
+					if (match?.[1]) ready(match[1]);
 				});
 				child.once("exit", () => reject(new Error(`exited: ${stderr}`)));
 			});
@@ -402,7 +480,18 @@ describe("HTTP entry point", { timeout: 20_000 }, () => {
 			expect(response.headers.get("ratelimit-limit")).toBe("60");
 		} finally {
 			child.kill("SIGTERM");
+			await exited;
+			rmSync(dir, { recursive: true, force: true });
 		}
 		expect(stdout).toBe("");
+		expect(stderr).toMatch(
+			/^triage-mcp: v\S+ serving scenario "blast-radius"/m,
+		);
+		const record = stderr.split("\n").find((line) => line.startsWith("{"));
+		expect(JSON.parse(record ?? "")).toMatchObject({
+			method: "GET",
+			path: "/health",
+			status: 200,
+		});
 	});
 });

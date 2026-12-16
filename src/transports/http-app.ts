@@ -7,6 +7,7 @@ import {
 	type McpHttpHandler,
 } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { createAcknowledgementStore } from "../domain/acknowledgements.js";
 import { closestMatches } from "../domain/closest.js";
 import {
@@ -31,7 +32,8 @@ import {
 //   *    /mcp/:scenario   the same for one scenario (PRD OQ-5)
 //
 // Every route passes the Host and Origin allowlists (FR-25) and the per-IP
-// rate limit. The SDK's `createMcpHandler` does the MCP work: a fresh server
+// rate limit. `/mcp` also answers CORS, so a browser client on a listed
+// origin (MCP Inspector's web UI, say) can call it. The SDK's `createMcpHandler` does the MCP work: a fresh server
 // per request for 2026-07-28 clients, and its stateless fallback for
 // 2025-era clients (FR-23).
 
@@ -106,6 +108,29 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
 	app.use("*", requestLog(log));
 	app.use("*", hostHeaderValidation([...options.allowedHosts]));
 	app.use("*", originValidation([...options.allowedOrigins]));
+	// After the Origin check, which has already refused any Origin not on the
+	// list, and before the rate limit, so preflights don't use up the
+	// caller's budget and a 429 still carries CORS headers the browser can
+	// read. Requests with no Origin (claude.ai's connector, CLI clients) get
+	// no CORS headers and are otherwise unaffected.
+	const mcpCors = cors({
+		origin: (origin) => origin || null,
+		allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+		// Unset, so each preflight's requested headers are allowed: MCP
+		// clients send per-call `Mcp-Param-*` headers no fixed list can name.
+		exposeHeaders: [
+			"Mcp-Session-Id",
+			"MCP-Protocol-Version",
+			"WWW-Authenticate",
+			"RateLimit-Limit",
+			"RateLimit-Remaining",
+			"RateLimit-Reset",
+			"Retry-After",
+		],
+		maxAge: 600,
+	});
+	app.use("/mcp", mcpCors);
+	app.use("/mcp/*", mcpCors);
 	app.use("*", rateLimit(limiter, options.clientIp));
 
 	app.get("/health", (c) =>
