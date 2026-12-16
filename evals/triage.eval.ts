@@ -38,7 +38,7 @@ if (runDir === undefined || runDir === "") {
 	throw new Error(`${EVAL_ENV.runDir} is not set. Run evals with pnpm eval.`);
 }
 
-// US-09: one clear message, not 27 trials failing with API errors.
+// US-09: one clear message, not every trial failing with an API error.
 if (!hasCredentials(env)) throw new Error(MISSING_KEY_MESSAGE);
 
 const client = new Anthropic();
