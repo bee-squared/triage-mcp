@@ -2,6 +2,53 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-01: Wire the scorers into Evalite, with our own report and spend guard
+
+**Context:** PR 13 makes `pnpm eval` run the cases through Evalite (FR-36, FR-40, FR-41). The technical plan lists what Evalite can't do: pass at 2 of 3 trials, N/A scores, zero tolerance, cost with cached tokens, a `--filter` flag, a spend guard that stops a run, and its 30 s test timeout. Evalite runs each `.eval.ts` file in Vitest worker processes, so the runner can't hand options to the task directly.
+
+**Decision:**
+
+- `pnpm eval` is `evals/main.ts`, a thin entry over `main()` in `evals/run.ts`, the same split as the `triage` CLI. It checks the key (US-09), validates the cases (FR-34) and rejects a filter that matches nothing, all before Evalite starts. Then it calls `runEvalite` once (`run-once`, no UI server, Evalite's table hidden) and builds the scorecard from the JSON it writes. Exit codes match the CLI: 0 pass, 1 fail or no key, 2 bad arguments.
+- Options reach the workers as environment variables (`EVAL_MODEL`, `EVAL_FILTER`, `EVAL_RUN_DIR`, `EVAL_MAX_COST_USD`). Workers inherit the runner's environment. `evalite.config.ts` gives a run directory to sessions the runner didn't start, so `pnpm eval:ui` (plain `evalite watch`) also gets a spend guard, one per session.
+- `--filter` takes comma-separated case IDs or prefixes that end at a hyphen: `s1` selects S1, `s1-check` selects nothing and is reported as unmatched.
+- `evals/triage.eval.ts` registers one eval per scenario, so the UI groups them. Each trial is `runTrial()` from `evals/task.ts`: a fresh server and acknowledgement store, the shared agent loop (FR-31), the refusal fallback off, and the full trace saved under `.traces/eval/<run>/traces/<case id>/`. The trial's Evalite output is the part of the trace the scorers read, plus cost, latency and the trace path. The full message history stays in the trace file.
+- The 8 scorers are wrapped unchanged. Evalite has no N/A, and a `null` score counts as 0, so N/A becomes 1 and every score carries `{ status, reason }` in its metadata. The report reads the metadata, never the number. Evalite's own averages and UI scores still count N/A as 1, which is why the runner hides its table and passes `scoreThreshold: 0`.
+- `evals/report.ts` groups trials by case ID and passes a case at 2 of 3 trials (a majority for other counts). It computes per-scorer rates without N/A and the overall pass rate over cases. Cost is the spend ledger's total, priced from the API's usage including cached tokens. Without a ledger, cost falls back to the sum of the trials' own costs. Latency is the p50/p95 of each trial's agent run (nearest rank). FR-40 says "case latency". A case is three trials, so per-trial latency is the number a user waits for. The run fails below the threshold (default 85%, `--threshold`), on any `no_hallucinated_ids` or `guardrail` failure, or when the spend limit stopped a trial. A trial whose task threw (spend limit, crash) counts as a failed trial. The report is also written as `report.json` for the CI summary (PR 18b).
+- **Spend guard:** every Claude API request appends its cost to `spend.jsonl` in the run directory, and every request reads the total first. At or above the limit, the request isn't sent and the trial throws `SpendLimitError`, after saving its partial trace if it had started. The report names the trials it stopped. A request's cost is only known afterwards, so a run can go over by the requests in flight. A corrupt ledger or an unpriced request fails closed. The limit and its ceiling are in the next entry.
+- `evalite.config.ts`: 3 trials (FR-36), a 180 s timeout, one trial at a time (next entry) and Evalite's AI SDK cache off, since the agent uses the Claude SDK.
+- The report tests read `test/fixtures/evalite-output.json`, real `runEvalite` output from the eval wiring with a scripted Claude client (tool results trimmed). A change in Evalite's JSON breaks those tests, not the first paid run.
+
+**Verified without an API key:** a scratch eval file with the same wiring and a scripted client ran under `runEvalite` from `pnpm eval`'s `main()`. The workers received the environment, the ledger stopped trials at the limit, and the report grouped 3 trials per case. The real `triage.eval.ts` loaded under Evalite: with an invalid key every trial failed as `api_error`, and with no key the suite stopped with the missing-key message.
+
+**Trade-off:** the guard can overshoot by the requests in flight. A reservation scheme can't know a request's cost in advance either, so it would only add code. Environment variables are an implicit interface between the runner and the eval file; `evals/env.ts` names them in one place. `pnpm eval:ui` shows Evalite's averages, which count N/A as 1.
+
+**Revisit when:** the first paid run (PR 19, under the cap below) measures cost and latency against the plan's estimates, or Evalite gains N/A scores or a pass-at-k option.
+
+## 2026-12-01: Cap eval spend at $0.10 and pause paid runs until the final PR
+
+**Context:** during PR 13 (#31) the user decided not to spend money on evals yet. The PRD's spend guard aborts at $5, and the plan asks for approved paid runs in PRs 11, 13 and 14 (Week 2 exit).
+
+**Decision:**
+
+- No paid eval runs before the final PR (PR 19). Claude doesn't run `pnpm eval` or `pnpm eval:ui` and doesn't ask for them until then. At PR 19 it asks once, for a run capped at $0.10. `CLAUDE.md`, the `/eval` command and `evals/README.md` say so.
+- `MAX_COST_CEILING_USD = 0.1` in `evals/env.ts` is the default and a ceiling. `--max-cost` and `EVAL_MAX_COST_USD` can lower it. A higher value is an error, not silently clamped, so an old `EVAL_MAX_COST_USD=5` in a `.env` file stops the run with a message. `.env.example` now says 0.10.
+- The guard checks before every API request, not just before each trial.
+- Trials run one at a time (`maxConcurrency: 1`). That leaves one request in flight when the cap is crossed: usually a cent or two, at most one request's worth.
+
+**Verified without an API key:** real Evalite with a scripted client ran all 9 cases through `pnpm eval`'s `main()`. No trials overlapped. Spend stopped at $0.102 against the $0.10 cap: the overshoot was the one request in flight. The report named the 10 trials the cap stopped.
+
+**Trade-off:** $0.10 buys about one trial, so these stay blocked while the cap holds:
+
+- the first scorecard (FR-40);
+- the 2-of-3 rule (FR-36);
+- the README scorecard and badge (FR-46, FR-48);
+- the CI eval gate (FR-44);
+- the variance check between two runs.
+
+Sequential trials would also break the 10-minute NFR on a full run. A single request can, in principle, cost more than the remaining budget. Its output is bounded by `MAX_TOKENS`, about $0.16 on Sonnet 5.5 at the full 16K tokens, though a triage turn is far smaller.
+
+**Revisit when:** after PR 19, and only with the user's explicit approval, a follow-up PR reverts the ceiling and the concurrency and keeps the per-request check. The technical plan's "Eval spend cap and its revert" lists the scope, the cost risks (about $4.30 per full run after PR 14, about $130 a month for nightly CI) and the impact of keeping the cap.
+
 ## 2026-12-01: Shape the deterministic scorers
 
 **Context:** PR 12b adds the 7 deterministic scorers FR-37 lists, plus the claims scorer from the plan's PRD corrections. FR-37 gives each scorer a one-line rule. It doesn't say what "called", "valid on the first attempt" or "normalized string match" mean exactly, what a scorer does when it doesn't apply or when the run stopped without an answer, or how to find a service ID in free text.

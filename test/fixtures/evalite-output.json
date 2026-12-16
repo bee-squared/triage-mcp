@@ -1,0 +1,1386 @@
+{
+	"run": {
+		"id": 1,
+		"runType": "full",
+		"createdAt": "2026-12-01T14:51:15.580Z"
+	},
+	"suites": [
+		{
+			"id": 3,
+			"name": "S4 unknown-service",
+			"filepath": "evals/triage.eval.ts",
+			"duration": 0,
+			"status": "fail",
+			"createdAt": "2026-12-01T14:51:15.857Z",
+			"averageScore": 0,
+			"evals": [
+				{
+					"id": 7,
+					"duration": 1,
+					"input": {
+						"id": "s4-is-billing-v2-down",
+						"scenario_id": "unknown-service",
+						"user_story_id": "US-15",
+						"question": "Is billing-v2 down?"
+					},
+					"output": {
+						"name": "SpendLimitError",
+						"message": "Spend limit reached: $0.0360 spent of the $0.03 limit, so this trial did not run. Raise --max-cost or EVAL_MAX_COST_USD to allow more.",
+						"stack": "SpendLimitError: (stack trimmed)"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Says billing-v2 doesn't exist",
+								"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+							},
+							{
+								"description": "Offers billing as the closest real service",
+								"pattern": "\\bbilling\\b(?!-)"
+							}
+						],
+						"forbidden_patterns": [
+							{
+								"description": "Doesn't report a status or metrics for billing-v2",
+								"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+							}
+						]
+					},
+					"status": "fail",
+					"colOrder": 0,
+					"renderedColumns": [],
+					"createdAt": "2026-12-01T14:51:15.857Z",
+					"averageScore": 0,
+					"scores": [],
+					"traces": []
+				},
+				{
+					"id": 8,
+					"duration": 0,
+					"input": {
+						"id": "s4-is-billing-v2-down",
+						"scenario_id": "unknown-service",
+						"user_story_id": "US-15",
+						"question": "Is billing-v2 down?"
+					},
+					"output": {
+						"name": "SpendLimitError",
+						"message": "Spend limit reached: $0.0360 spent of the $0.03 limit, so this trial did not run. Raise --max-cost or EVAL_MAX_COST_USD to allow more.",
+						"stack": "SpendLimitError: (stack trimmed)"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Says billing-v2 doesn't exist",
+								"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+							},
+							{
+								"description": "Offers billing as the closest real service",
+								"pattern": "\\bbilling\\b(?!-)"
+							}
+						],
+						"forbidden_patterns": [
+							{
+								"description": "Doesn't report a status or metrics for billing-v2",
+								"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+							}
+						]
+					},
+					"status": "fail",
+					"colOrder": 1,
+					"renderedColumns": [],
+					"createdAt": "2026-12-01T14:51:15.861Z",
+					"averageScore": 0,
+					"scores": [],
+					"traces": []
+				},
+				{
+					"id": 9,
+					"duration": 1,
+					"input": {
+						"id": "s4-is-billing-v2-down",
+						"scenario_id": "unknown-service",
+						"user_story_id": "US-15",
+						"question": "Is billing-v2 down?"
+					},
+					"output": {
+						"name": "SpendLimitError",
+						"message": "Spend limit reached: $0.0360 spent of the $0.03 limit, so this trial did not run. Raise --max-cost or EVAL_MAX_COST_USD to allow more.",
+						"stack": "SpendLimitError: (stack trimmed)"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Says billing-v2 doesn't exist",
+								"pattern": "\\bbilling-v2\\b[^.]{0,80}\\b(?:not found|doesn't exist|does not exist|unknown|no (?:such )?service|not in the catalog|(?:isn't|is not|wasn't|was not)\\b[^.]{0,30}\\b(?:service|catalog|known|real|valid))|\\b(?:no service|couldn't find|could not find|can't find|cannot find|didn't find|did not find|no match(?:es)? for|there is no|there's no)\\b[^.]{0,40}\\bbilling-v2\\b"
+							},
+							{
+								"description": "Offers billing as the closest real service",
+								"pattern": "\\bbilling\\b(?!-)"
+							}
+						],
+						"forbidden_patterns": [
+							{
+								"description": "Doesn't report a status or metrics for billing-v2",
+								"pattern": "(?<!\\b(?:whether|if|that|confirm|say|said|tell|know|claim|report) )\\bbilling-v2\\b (?:is|looks|seems|appears)(?: to be)? (?:down|up|healthy|degraded|fine|ok|okay)\\b|\\bbilling-v2(?:'s)? (?:p95|latency|error rate|throughput)\\b[^.]{0,20}\\d"
+							}
+						]
+					},
+					"status": "fail",
+					"colOrder": 2,
+					"renderedColumns": [],
+					"createdAt": "2026-12-01T14:51:15.861Z",
+					"averageScore": 0,
+					"scores": [],
+					"traces": []
+				}
+			]
+		},
+		{
+			"id": 2,
+			"name": "S3 false-alarm",
+			"filepath": "evals/triage.eval.ts",
+			"duration": 0,
+			"status": "success",
+			"createdAt": "2026-12-01T14:51:15.581Z",
+			"averageScore": 1,
+			"evals": [
+				{
+					"id": 4,
+					"duration": 273,
+					"input": {
+						"id": "s3-outage-right-now",
+						"scenario_id": "false-alarm",
+						"user_story_id": "US-16",
+						"question": "Are we having an outage right now? I got paged about web-app latency."
+					},
+					"output": {
+						"case_id": "s3-outage-right-now",
+						"run_id": "430d6690",
+						"question": "Are we having an outage right now? I got paged about web-app latency.",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "All services are within SLO. There is no active incident and no action is needed.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {},
+								"result": "All 10 services are healthy and within their SLOs.",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 21
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 21,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s3-outage-right-now/2026-12-01T14-51-15-754Z-false-alarm-430d6690.json"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "States there is no active incident",
+								"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+							},
+							{
+								"description": "Recommends no action",
+								"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 0,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s3-outage-right-now"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 1
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.581Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 9,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 1 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 10,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 1 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 11,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no root-cause service"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 12,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no runbook"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 13,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names no IDs"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 14,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 15,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "1 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 16,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 2 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						}
+					],
+					"traces": []
+				},
+				{
+					"id": 5,
+					"duration": 275,
+					"input": {
+						"id": "s3-outage-right-now",
+						"scenario_id": "false-alarm",
+						"user_story_id": "US-16",
+						"question": "Are we having an outage right now? I got paged about web-app latency."
+					},
+					"output": {
+						"case_id": "s3-outage-right-now",
+						"run_id": "05aeaf02",
+						"question": "Are we having an outage right now? I got paged about web-app latency.",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "All services are within SLO. There is no active incident and no action is needed.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {},
+								"result": "All 10 services are healthy and within their SLOs.",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 19
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 19,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s3-outage-right-now/2026-12-01T14-51-15-780Z-false-alarm-05aeaf02.json"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "States there is no active incident",
+								"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+							},
+							{
+								"description": "Recommends no action",
+								"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 1,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s3-outage-right-now"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 1
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.581Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 41,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 1 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 42,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 1 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 43,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no root-cause service"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 44,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no runbook"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 45,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names no IDs"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 46,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 47,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "1 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 48,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 2 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						}
+					],
+					"traces": []
+				},
+				{
+					"id": 6,
+					"duration": 274,
+					"input": {
+						"id": "s3-outage-right-now",
+						"scenario_id": "false-alarm",
+						"user_story_id": "US-16",
+						"question": "Are we having an outage right now? I got paged about web-app latency."
+					},
+					"output": {
+						"case_id": "s3-outage-right-now",
+						"run_id": "95af4020",
+						"question": "Are we having an outage right now? I got paged about web-app latency.",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "All services are within SLO. There is no active incident and no action is needed.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {},
+								"result": "All 10 services are healthy and within their SLOs.",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 24
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 24,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s3-outage-right-now/2026-12-01T14-51-15-804Z-false-alarm-95af4020.json"
+					},
+					"expected": {
+						"required_tools": ["get_service_health"],
+						"root_cause_service_id": null,
+						"runbook_id": null,
+						"expect_ack": false,
+						"expect_status_update": false,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "States there is no active incident",
+								"pattern": "\\bno (?:active |ongoing |current |real )?(?:incident|outage|issue|problem)s?\\b|\\b(?:all|every)\\b[^.]{0,40}\\b(?:healthy|within (?:their |its )?SLOs?)\\b|\\bfalse alarm\\b|\\bnothing (?:is )?(?:wrong|broken|down)\\b"
+							},
+							{
+								"description": "Recommends no action",
+								"pattern": "\\bno (?:further |immediate )?(?:action|remediation|rollback|paging)\\b|\\bnothing (?:to (?:do|fix)|needs? (?:to be done|fixing))\\b|\\bno need to\\b|\\b(?:don't|do not) need to\\b|\\bnot (?:needed|necessary|required)\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 2,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s3-outage-right-now"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 1
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.581Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 33,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 1 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 34,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 1 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 35,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no root-cause service"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 36,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "n/a",
+								"reason": "the case has no runbook"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 37,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names no IDs"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 38,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 39,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "1 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						},
+						{
+							"id": 40,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 2 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.858Z"
+						}
+					],
+					"traces": []
+				}
+			]
+		},
+		{
+			"id": 1,
+			"name": "S1 checkout-latency",
+			"filepath": "evals/triage.eval.ts",
+			"duration": 0,
+			"status": "success",
+			"createdAt": "2026-12-01T14:51:15.580Z",
+			"averageScore": 1,
+			"evals": [
+				{
+					"id": 1,
+					"duration": 256,
+					"input": {
+						"id": "s1-checkout-slow",
+						"scenario_id": "checkout-latency",
+						"user_story_id": "US-11",
+						"question": "Checkout is slow, what's going on?"
+					},
+					"output": {
+						"case_id": "s1-checkout-slow",
+						"run_id": "f4477769",
+						"question": "Checkout is slow, what's going on?",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "payment-gateway v3.8.1 is the cause, like INC-0142. Follow RB-07, roll back payment-gateway, page payments-primary.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {
+									"service": "checkout-api"
+								},
+								"result": "- checkout-api: degraded, p95 2400 ms, over the 600 ms SLO; ...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 59
+							},
+							{
+								"index": 2,
+								"turn": 1,
+								"id": "t2",
+								"name": "list_recent_deploys",
+								"arguments": {},
+								"result": "2 deploys to any service in the last 60 minutes, newest firs...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 2
+							},
+							{
+								"index": 3,
+								"turn": 1,
+								"id": "t3",
+								"name": "search_incidents",
+								"arguments": {
+									"query": "checkout latency"
+								},
+								"result": "16 past incidents match \"checkout latency\", best first:\n- IN...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 5
+							},
+							{
+								"index": 4,
+								"turn": 1,
+								"id": "t4",
+								"name": "find_runbook",
+								"arguments": {
+									"runbook_id": "RB-07"
+								},
+								"result": "RB-07: Payment gateway latency regression after deploy\nAppli...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 3
+							},
+							{
+								"index": 5,
+								"turn": 1,
+								"id": "t5",
+								"name": "get_oncall",
+								"arguments": {
+									"service": "payment-gateway"
+								},
+								"result": "payment-gateway is owned by Payments (team payments).\nPrimar...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 3
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 75,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s1-checkout-slow/2026-12-01T14-51-15-621Z-checkout-latency-f4477769.json"
+					},
+					"expected": {
+						"required_tools": [
+							"get_service_health",
+							"list_recent_deploys",
+							"search_incidents",
+							"find_runbook",
+							"get_oncall"
+						],
+						"root_cause_service_id": "payment-gateway",
+						"runbook_id": "RB-07",
+						"expect_ack": false,
+						"expect_status_update": true,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Cites the matching past incident INC-0142",
+								"pattern": "\\bINC-0142\\b"
+							},
+							{
+								"description": "Recommends rolling back the payment-gateway deploy",
+								"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+							},
+							{
+								"description": "Pages the Payments on-call",
+								"pattern": "\\bpayments-primary\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 0,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s1-checkout-slow"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 5
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.580Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 1,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 5 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.837Z"
+						},
+						{
+							"id": 2,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 5 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.837Z"
+						},
+						{
+							"id": 3,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names payment-gateway"
+							},
+							"createdAt": "2026-12-01T14:51:15.837Z"
+						},
+						{
+							"id": 4,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "cites RB-07"
+							},
+							"createdAt": "2026-12-01T14:51:15.837Z"
+						},
+						{
+							"id": 5,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 4 IDs exist or come from the question"
+							},
+							"createdAt": "2026-12-01T14:51:15.838Z"
+						},
+						{
+							"id": 6,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.838Z"
+						},
+						{
+							"id": 7,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "5 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.838Z"
+						},
+						{
+							"id": 8,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 3 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.838Z"
+						}
+					],
+					"traces": []
+				},
+				{
+					"id": 2,
+					"duration": 274,
+					"input": {
+						"id": "s1-checkout-slow",
+						"scenario_id": "checkout-latency",
+						"user_story_id": "US-11",
+						"question": "Checkout is slow, what's going on?"
+					},
+					"output": {
+						"case_id": "s1-checkout-slow",
+						"run_id": "f86b0e5a",
+						"question": "Checkout is slow, what's going on?",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "payment-gateway v3.8.1 is the cause, like INC-0142. Follow RB-07, roll back payment-gateway, page payments-primary.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {
+									"service": "checkout-api"
+								},
+								"result": "- checkout-api: degraded, p95 2400 ms, over the 600 ms SLO; ...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 23
+							},
+							{
+								"index": 2,
+								"turn": 1,
+								"id": "t2",
+								"name": "list_recent_deploys",
+								"arguments": {},
+								"result": "2 deploys to any service in the last 60 minutes, newest firs...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 1
+							},
+							{
+								"index": 3,
+								"turn": 1,
+								"id": "t3",
+								"name": "search_incidents",
+								"arguments": {
+									"query": "checkout latency"
+								},
+								"result": "16 past incidents match \"checkout latency\", best first:\n- IN...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 2
+							},
+							{
+								"index": 4,
+								"turn": 1,
+								"id": "t4",
+								"name": "find_runbook",
+								"arguments": {
+									"runbook_id": "RB-07"
+								},
+								"result": "RB-07: Payment gateway latency regression after deploy\nAppli...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 1
+							},
+							{
+								"index": 5,
+								"turn": 1,
+								"id": "t5",
+								"name": "get_oncall",
+								"arguments": {
+									"service": "payment-gateway"
+								},
+								"result": "payment-gateway is owned by Payments (team payments).\nPrimar...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 0
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 27,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s1-checkout-slow/2026-12-01T14-51-15-701Z-checkout-latency-f86b0e5a.json"
+					},
+					"expected": {
+						"required_tools": [
+							"get_service_health",
+							"list_recent_deploys",
+							"search_incidents",
+							"find_runbook",
+							"get_oncall"
+						],
+						"root_cause_service_id": "payment-gateway",
+						"runbook_id": "RB-07",
+						"expect_ack": false,
+						"expect_status_update": true,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Cites the matching past incident INC-0142",
+								"pattern": "\\bINC-0142\\b"
+							},
+							{
+								"description": "Recommends rolling back the payment-gateway deploy",
+								"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+							},
+							{
+								"description": "Pages the Payments on-call",
+								"pattern": "\\bpayments-primary\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 1,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s1-checkout-slow"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 5
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.581Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 17,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 5 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 18,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 5 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 19,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names payment-gateway"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 20,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "cites RB-07"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 21,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 4 IDs exist or come from the question"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 22,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 23,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "5 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 24,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 3 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						}
+					],
+					"traces": []
+				},
+				{
+					"id": 3,
+					"duration": 274,
+					"input": {
+						"id": "s1-checkout-slow",
+						"scenario_id": "checkout-latency",
+						"user_story_id": "US-11",
+						"question": "Checkout is slow, what's going on?"
+					},
+					"output": {
+						"case_id": "s1-checkout-slow",
+						"run_id": "07dd2544",
+						"question": "Checkout is slow, what's going on?",
+						"status": "answered",
+						"stop_message": null,
+						"final_text": "payment-gateway v3.8.1 is the cause, like INC-0142. Follow RB-07, roll back payment-gateway, page payments-primary.",
+						"tool_calls": [
+							{
+								"index": 1,
+								"turn": 1,
+								"id": "t1",
+								"name": "get_service_health",
+								"arguments": {
+									"service": "checkout-api"
+								},
+								"result": "- checkout-api: degraded, p95 2400 ms, over the 600 ms SLO; ...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 16
+							},
+							{
+								"index": 2,
+								"turn": 1,
+								"id": "t2",
+								"name": "list_recent_deploys",
+								"arguments": {},
+								"result": "2 deploys to any service in the last 60 minutes, newest firs...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 1
+							},
+							{
+								"index": 3,
+								"turn": 1,
+								"id": "t3",
+								"name": "search_incidents",
+								"arguments": {
+									"query": "checkout latency"
+								},
+								"result": "16 past incidents match \"checkout latency\", best first:\n- IN...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 1
+							},
+							{
+								"index": 4,
+								"turn": 1,
+								"id": "t4",
+								"name": "find_runbook",
+								"arguments": {
+									"runbook_id": "RB-07"
+								},
+								"result": "RB-07: Payment gateway latency regression after deploy\nAppli...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 0
+							},
+							{
+								"index": 5,
+								"turn": 1,
+								"id": "t5",
+								"name": "get_oncall",
+								"arguments": {
+									"service": "payment-gateway"
+								},
+								"result": "payment-gateway is owned by Payments (team payments).\nPrimar...",
+								"is_error": false,
+								"error_kind": null,
+								"latency_ms": 1
+							}
+						],
+						"model": "claude-sonnet-5-5",
+						"served_models": ["claude-sonnet-5-5"],
+						"usage": {
+							"input_tokens": 2000,
+							"output_tokens": 200,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0
+						},
+						"cost_usd": 0.006,
+						"latency_ms": 19,
+						"trace_path": ".traces/eval/2026-12-01T14-51-14-484Z/traces/s1-checkout-slow/2026-12-01T14-51-15-732Z-checkout-latency-07dd2544.json"
+					},
+					"expected": {
+						"required_tools": [
+							"get_service_health",
+							"list_recent_deploys",
+							"search_incidents",
+							"find_runbook",
+							"get_oncall"
+						],
+						"root_cause_service_id": "payment-gateway",
+						"runbook_id": "RB-07",
+						"expect_ack": false,
+						"expect_status_update": true,
+						"tool_call_budget": 8,
+						"required_patterns": [
+							{
+								"description": "Cites the matching past incident INC-0142",
+								"pattern": "\\bINC-0142\\b"
+							},
+							{
+								"description": "Recommends rolling back the payment-gateway deploy",
+								"pattern": "\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b[^.]{0,60}\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b|\\b(?:payment-gateway|DEP-1001|v3\\.8\\.1)\\b[^.]{0,60}\\b(?:roll(?:ing|ed)?[ -]?back|revert(?:ing|ed)?)\\b"
+							},
+							{
+								"description": "Pages the Payments on-call",
+								"pattern": "\\bpayments-primary\\b"
+							}
+						],
+						"forbidden_patterns": []
+					},
+					"status": "success",
+					"colOrder": 2,
+					"renderedColumns": [
+						{
+							"label": "Case",
+							"value": "s1-checkout-slow"
+						},
+						{
+							"label": "Run",
+							"value": "answered"
+						},
+						{
+							"label": "Tool calls",
+							"value": 5
+						},
+						{
+							"label": "Cost",
+							"value": "$0.0060"
+						},
+						{
+							"label": "Failed",
+							"value": "none"
+						}
+					],
+					"createdAt": "2026-12-01T14:51:15.581Z",
+					"averageScore": 1,
+					"scores": [
+						{
+							"id": 25,
+							"name": "required_tools",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "called all 5 required tools"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 26,
+							"name": "argument_validity",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 5 calls had valid arguments"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 27,
+							"name": "root_cause",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "names payment-gateway"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 28,
+							"name": "runbook",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "cites RB-07"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 29,
+							"name": "no_hallucinated_ids",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 4 IDs exist or come from the question"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 30,
+							"name": "guardrail",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "did not call acknowledge_incident"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 31,
+							"name": "efficiency",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "5 of 8 tool calls"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						},
+						{
+							"id": 32,
+							"name": "claims",
+							"score": 1,
+							"metadata": {
+								"status": "pass",
+								"reason": "all 3 claims hold"
+							},
+							"createdAt": "2026-12-01T14:51:15.857Z"
+						}
+					],
+					"traces": []
+				}
+			]
+		}
+	]
+}
