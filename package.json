@@ -40,6 +40,7 @@
 		"inspect": "pnpm dlx @modelcontextprotocol/inspector@2.16.0 tsx src/transports/stdio.ts",
 		"triage": "tsx src/cli/triage.ts",
 		"smoke": "tsx scripts/smoke.ts",
+		"mcp-smoke": "tsx scripts/mcp-smoke.ts",
 		"audit:deps": "pnpm audit --audit-level high",
 		"eval": "tsx evals/main.ts",
 		"eval:ui": "evalite watch",
