@@ -6,7 +6,7 @@ import { SERVER_NAME, SERVER_VERSION } from "../server.js";
 import { createHttpApp } from "./http-app.js";
 
 // Local HTTP entry point (`pnpm dev:http`): serves the app on Node, bound to
-// 127.0.0.1. Vercel uses its own entry (PR 17), with the same app. Logs go
+// 127.0.0.1. Vercel serves the same app from `src/index.ts`. Logs go
 // to stderr, like the stdio server's.
 
 /** Startup and fatal messages, prefixed for people reading the terminal. */
