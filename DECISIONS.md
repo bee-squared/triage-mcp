@@ -2,6 +2,25 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-17: Deploy to Vercel with the Hono preset from `src/index.ts`, on Node 26
+
+**Context:** PR 17 hosts the HTTP app on Vercel (FR-24, PRD OQ-2) and adds the post-deploy smoke check behind the hosting NFRs: cold start under 2 s, warm p95 under 500 ms, 10 requests a second without errors. The plan named `api/index.ts` and asked to check first that Vercel supports Node 26.
+
+**Decision:**
+
+- **Node 26:** Vercel Functions run Node 26 LTS, and it is the default for new projects. `engines.node` stays `>=26`; Vercel resolves it to `26.x` and warns that the range would follow a future major. A local `vercel build` (CLI 69.4.0) produced a `nodejs26.x` function. No `mcp-handler` fallback was needed.
+- **Entry at `src/index.ts`, not `api/index.ts`:** Vercel's Hono preset serves the default export of the first of `app`, `index` or `server` (at the root, then under `src/`) that imports `hono`, as one function with every path routed to it. An `api/` function would need rewrites and a `/api` base path, and the preset would still look for its entry and fail without one. `src/index.ts` only calls `createVercelApp` and default-exports the app; `vercel.json` pins `"framework": "hono"` so detection can't fall back to a static site that answers 404 everywhere.
+- **Allowed hosts:** `createVercelApp` (`src/transports/vercel.ts`) adds `VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL` to `ALLOWED_HOSTS`. These are the deployment's own hostnames, so production and previews work without setting anything, and a custom domain still has to be listed. An explicit `ALLOWED_ORIGINS` is taken as is.
+- **Client IP:** `forwardedClientIp` (the first `X-Forwarded-For` entry), since Vercel's proxy overwrites that header. The local server keeps the socket address.
+- **`typeRoots` in `tsconfig.json`:** the preset type-checks the function with a temporary tsconfig in the OS temp directory that extends ours, and treats errors as fatal. TypeScript then looks for `types: ["node"]` next to that temporary file and fails with TS2688. A `typeRoots` entry resolves relative to our tsconfig, so it fixes the build without changing local checks.
+- **`prepare` runs `lefthook install` only inside a git checkout.** `pnpm install` runs `prepare`, and `lefthook install` exits 1 without a `.git` directory, as in a CLI deploy upload. Hooks still install on every clone.
+- **`.vercelignore`** keeps tests, evals, docs and build output out of the upload. The function bundle is traced from `src/index.ts` anyway: about 5 MB, with the fixtures and without the Anthropic SDK.
+- **Smoke check (`pnpm smoke <url>`):** `/health`, then MCP as a 2026-07-28 client (8 tools, one tool call answering for `/health`'s scenario) and as a 2025-era client, then 40 tool calls at 10 a second, fired on schedule without waiting for earlier ones. The first request's time is checked against the 2 s cold-start limit, and the load phase's p95 against 500 ms. The whole run sends 48 requests, inside the 60-a-minute limit, which answers the PR 16 trade-off without exempting `/health`. The script reads `RateLimit-Remaining` from `/health` and stops with a hint instead of reporting 429s as server errors. `--seconds` and `--rps` change the load phase, and `VERCEL_AUTOMATION_BYPASS_SECRET` is sent as `x-vercel-protection-bypass` for protected previews. It exits 0 on pass, 1 on a failed check and 2 on bad arguments, ready for the P1 CI job (FR-47).
+
+**Trade-off:** one 4-second burst at 10 a second shows the endpoint handles the rate, not that it sustains it for minutes: a longer run needs a deployment with a higher `RATE_LIMIT_PER_MINUTE`. The first request counts as a cold start only if the deployment was idle, and with Fluid compute an instance can stay warm for a while. The preset's entry rules come from Vercel's docs and its builder's code, not a versioned contract, so a builder change could break detection; the local `vercel build` and the smoke check would show it.
+
+**Revisit when:** the smoke check fails on cold start or p95 from a real deployment, Vercel changes how the Hono preset finds its entry, or the demo needs a custom domain (list it in `ALLOWED_HOSTS`).
+
 ## 2026-12-16: Serve MCP over HTTP with the SDK's stateless handler behind Hono
 
 **Context:** PR 16 adds the HTTP transport (FR-22, FR-23, FR-25, FR-26, OQ-5) with the security NFRs: Host and Origin allowlists, 60 requests a minute per IP and a 64 KB body limit. The plan asked to check whether the SDK's stateless handler also covers FR-23 (2025-era clients).
