@@ -39,6 +39,7 @@
 		"dev:http": "tsx src/transports/http.ts",
 		"inspect": "pnpm dlx @modelcontextprotocol/inspector@2.16.0 tsx src/transports/stdio.ts",
 		"triage": "tsx src/cli/triage.ts",
+		"smoke": "tsx scripts/smoke.ts",
 		"eval": "tsx evals/main.ts",
 		"eval:ui": "evalite watch",
 		"test": "vitest run --passWithNoTests",
