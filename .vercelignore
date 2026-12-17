@@ -1,0 +1,13 @@
+# Files Vercel doesn't need to build or serve the function. The function
+# bundle only holds what src/index.ts imports; this keeps the upload small.
+.claude/
+.github/
+.traces/
+.evalite/
+coverage/
+dist/
+docs/
+eval-reports/
+evals/
+test/
+*.md

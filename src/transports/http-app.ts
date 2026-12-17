@@ -25,7 +25,7 @@ import {
 } from "./middleware.js";
 
 // The HTTP app, without a listener: `http.ts` serves it on Node for local
-// use, and the Vercel entry (PR 17) exports it. Routes:
+// use, and `src/index.ts` exports it for Vercel. Routes:
 //
 //   GET  /health          version, spec revision and default scenario (FR-26)
 //   *    /mcp             MCP over Streamable HTTP, default scenario (FR-22)
