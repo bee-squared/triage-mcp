@@ -5,6 +5,7 @@
 		"moduleResolution": "NodeNext",
 		"lib": ["ES2024"],
 		"types": ["node"],
+		"typeRoots": ["./node_modules/@types"],
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
 		"exactOptionalPropertyTypes": true,
