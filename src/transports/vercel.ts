@@ -12,8 +12,9 @@ import { forwardedClientIp } from "./middleware.js";
  * Hostnames Vercel gives this deployment, from its system environment
  * variables: the deployment URL, the branch URL and the production domain.
  * They are this deployment's own names, so the Host check accepts them
- * without anyone listing them in ALLOWED_HOSTS. Custom domains still need
- * ALLOWED_HOSTS.
+ * without anyone listing them in ALLOWED_HOSTS. With a custom domain, the
+ * production domain is the shortest custom one, so the production
+ * `*.vercel.app` alias and any other custom domains need ALLOWED_HOSTS.
  */
 export function vercelHostnames(
 	env: Record<string, string | undefined>,

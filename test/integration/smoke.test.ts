@@ -123,6 +123,18 @@ describe("runSmoke", () => {
 		expect(failed).toEqual(["first request", "warm p95"]);
 	});
 
+	it("fails health, without throwing, on a body that isn't a JSON object", async () => {
+		for (const text of ["null", "[]", "42", "not json"]) {
+			const report = await runSmoke({
+				baseUrl: BASE,
+				fetch: async () => new Response(text, { status: 200 }),
+			});
+			expect(report.ok).toBe(false);
+			expect(report.checks[0]).toMatchObject({ name: "health", ok: false });
+			expect(report.checks[0]?.detail).toMatch(/^unexpected body/);
+		}
+	});
+
 	it("reports a server that can't be reached", async () => {
 		const report = await runSmoke({
 			baseUrl: BASE,

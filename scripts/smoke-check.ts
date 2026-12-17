@@ -158,10 +158,12 @@ export async function runSmoke(options: SmokeOptions): Promise<SmokeReport> {
 			);
 			return report();
 		}
-		const body = (await response.json().catch(() => ({}))) as Record<
-			string,
-			unknown
-		>;
+		const parsed: unknown = await response.json().catch(() => undefined);
+		// `null`, arrays and other non-objects count as an unexpected body.
+		const body: Record<string, unknown> =
+			typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+				? (parsed as Record<string, unknown>)
+				: {};
 		const healthy =
 			body.status === "ok" && body.spec_revision === SPEC_REVISION;
 		scenario = body.scenario;
@@ -170,7 +172,7 @@ export async function runSmoke(options: SmokeOptions): Promise<SmokeReport> {
 			healthy,
 			healthy
 				? `v${String(body.version)}, spec ${SPEC_REVISION}, scenario ${String(scenario)}`
-				: `unexpected body: ${JSON.stringify(body).slice(0, 200)}`,
+				: `unexpected body: ${String(JSON.stringify(parsed)).slice(0, 200)}`,
 		);
 		check(
 			"first request",
