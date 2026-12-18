@@ -2,6 +2,21 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-17: Gate CI on coverage, an Inspector smoke check and a dependency audit
+
+**Context:** PR 18a adds the PRD's remaining CI gates (FR-43, the CI/CD table's `quality`, `mcp-smoke` and `security` jobs) and the NFRs behind them: at least 90% line coverage of the domain and tool layers, 0 secrets in the repository, and 0 open high or critical advisories on `main`. The agent account can't push `.github/workflows`, so this PR holds everything the jobs call, and the workflow files are added by hand from the PR description.
+
+**Decision:**
+
+- **Coverage:** `vitest.config.ts` gates `pnpm test:coverage` at 90% of lines, statements and functions, both overall and for `src/domain/**` and `src/tools/**` on their own, so other code can't average a gap in the NFR's layers away. Branches are gated at 85% (89% today), so one new defensive `??` can't fail CI alone. Coverage includes every file under `src/`, `evals/` and `scripts/`, so a file no test loads counts at 0% instead of disappearing. Entry points that only parse argv or env (`src/index.ts`, the transports' and CLI's entries, `scripts/*smoke.ts`, `evals/main.ts`) are excluded: their tests run them as child processes, which in-process v8 coverage can't see. Evalite starts Vitest with `config: false`, so the file doesn't touch `pnpm eval`.
+- **`pnpm mcp-smoke`** drives the built stdio server (`node dist/src/transports/stdio.js`) through the MCP Inspector CLI, pinned to the same 2.16.0 as `pnpm inspect` (a test keeps them equal). It checks that `tools/list` names exactly the 8 MVP tools, that `get_service_health` answers for the `SCENARIO` it was started with, and that `triage_outage` is listed. A client this repo doesn't own catches what the SDK-based tests can't: a broken build output, or a handshake only our client accepts. Each check is a separate `pnpm dlx` call (about 3 s each, 9 s total); `-- <command>` checks another server command, such as the sources through `tsx`.
+- **`pnpm audit:deps`** is `pnpm audit --audit-level high`. On `main` it found 2 critical and 4 high advisories, all transitive: `cross-spawn`, `vite` and `ws` updated within their parents' ranges (lockfile only). `@fastify/static`, which only Evalite's local UI server uses, needs an override from Evalite's `^8` to `^10.1.9` (GHSA-83w8-p2f5-377r, fixed in 10.1.1). With 10.1.12, Evalite's server still serves its page, the client-side route fallback and `/api/server-state`.
+- **Secrets:** gitleaks over the full history in the `security` workflow, plus GitHub's own secret scanning and push protection, which are repository settings. Dependabot is already configured.
+
+**Trade-off:** the audit runs on every PR, so a new advisory published upstream can fail a PR that didn't change dependencies. That's the NFR working, but the fix lands in its own PR. The `@fastify/static` override runs Evalite with a major version it doesn't declare; only its local UI uses it, and the check above is manual. `mcp-smoke` downloads the Inspector at run time, so it needs the network and the pnpm cache.
+
+**Revisit when:** Evalite's range allows a fixed `@fastify/static` (drop the override), a new tool is added (update `EXPECTED_TOOLS` with its DECISIONS.md entry), or coverage of a layer settles well above the floor and the gate should rise.
+
 ## 2026-12-17: Deploy to Vercel with the Hono preset from `src/index.ts`, on Node 26
 
 **Context:** PR 17 hosts the HTTP app on Vercel (FR-24, PRD OQ-2) and adds the post-deploy smoke check behind the hosting NFRs: cold start under 2 s, warm p95 under 500 ms, 10 requests a second without errors. The plan named `api/index.ts` and asked to check first that Vercel supports Node 26.
