@@ -10,7 +10,7 @@ MCP server that lets an AI assistant triage outages for "Fernhill", a fictional 
 - `pnpm dev` - run the stdio server with tsx (SCENARIO defaults to `checkout-latency`)
 - `pnpm dev:http` - run the HTTP server on `127.0.0.1:3000` (`/mcp`, `/mcp/<scenario>`, `/health`; `PORT`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `RATE_LIMIT_PER_MINUTE`)
 - `pnpm smoke <url>` - post-deploy smoke check of a hosted endpoint: `/health`, MCP in both protocol eras, 40 tool calls at 10/s against the hosting NFRs (`--rps`, `--seconds`, `--help`; exit 0 pass, 1 fail, 2 bad args). Fits the 60/min limit; `VERCEL_AUTOMATION_BYPASS_SECRET` for protected previews
-- `pnpm test:coverage` - tests with coverage, gated at 90% lines/statements/functions overall and for `src/domain` and `src/tools` (85% branches); CI runs this
+- `pnpm test:coverage` - tests with coverage, gated at 90% lines/statements/functions overall and for `src/domain` and `src/tools` (85% branches). CI doesn't run it yet: a maintainer must first add the workflow draft from PR #38 to `.github/workflows/ci.yml`
 - `pnpm mcp-smoke` - list tools and call one on the built stdio server through the pinned Inspector CLI (run `pnpm build` first; `-- <server command>` to check another, e.g. `pnpm exec tsx src/transports/stdio.ts`); exit 0 pass, 1 fail, 2 bad args or no build
 - `pnpm audit:deps` - `pnpm audit --audit-level high`; must stay clean on `main` (security NFR)
 - `pnpm inspect` - open MCP Inspector (pinned 2.16.0, via `pnpm dlx`) against the stdio server
