@@ -66,11 +66,12 @@ describe("runMcpSmoke", () => {
 			"--cli",
 			"-e",
 			`SCENARIO=${SMOKE_SCENARIO}`,
-			...DEFAULT_SERVER,
 			"--method",
 			"tools/list",
+			"--",
+			...DEFAULT_SERVER,
 		]);
-		expect(run.calls[1]?.slice(-3)).toEqual([
+		expect(run.calls[1]?.slice(7, 10)).toEqual([
 			"tools/call",
 			"--tool-name",
 			"get_service_health",
@@ -184,17 +185,18 @@ describe("mcp-smoke pins", () => {
 		);
 	});
 
-	it("builds Inspector arguments with the server command before --method", () => {
-		expect(inspectorArgs(["tsx", "s.ts"], ["prompts/list"])).toEqual([
+	it("passes the server command after --, so its flags reach the server", () => {
+		const server = ["node", "-e", "import('./s.js')", "--method", "x"];
+		expect(inspectorArgs(server, ["prompts/list"])).toEqual([
 			"dlx",
 			INSPECTOR,
 			"--cli",
 			"-e",
 			`SCENARIO=${SMOKE_SCENARIO}`,
-			"tsx",
-			"s.ts",
 			"--method",
 			"prompts/list",
+			"--",
+			...server,
 		]);
 	});
 });

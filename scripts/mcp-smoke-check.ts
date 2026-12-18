@@ -75,7 +75,12 @@ export const execRunner: Runner = (command, args) =>
 		);
 	});
 
-/** `pnpm dlx <inspector> --cli` arguments for one method call. */
+/**
+ * `pnpm dlx <inspector> --cli` arguments for one method call. The
+ * Inspector's own options come first and the server command after `--`, so
+ * a server flag that shares a name with one of them (`-e`, `--method`)
+ * reaches the server unchanged.
+ */
 export function inspectorArgs(
 	server: readonly string[],
 	method: readonly string[],
@@ -86,9 +91,10 @@ export function inspectorArgs(
 		"--cli",
 		"-e",
 		`SCENARIO=${SMOKE_SCENARIO}`,
-		...server,
 		"--method",
 		...method,
+		"--",
+		...server,
 	];
 }
 
