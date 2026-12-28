@@ -15,5 +15,12 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["src", "evals", "test", "scripts", "evalite.config.ts"]
+	"include": [
+		"src",
+		"evals",
+		"test",
+		"scripts",
+		"evalite.config.ts",
+		"vitest.config.ts"
+	]
 }
