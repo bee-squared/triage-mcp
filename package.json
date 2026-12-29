@@ -44,6 +44,7 @@
 		"audit:deps": "pnpm audit --audit-level high",
 		"eval": "tsx evals/main.ts",
 		"eval:ui": "evalite watch",
+		"eval:summary": "tsx evals/summary-main.ts",
 		"test": "vitest run --passWithNoTests",
 		"test:watch": "vitest",
 		"test:coverage": "vitest run --coverage",
