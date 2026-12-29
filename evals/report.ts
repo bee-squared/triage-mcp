@@ -378,6 +378,14 @@ export const formatPercent = (value: number): string =>
 export const formatRate = (percent: number): string =>
 	formatPercent(Math.round(percent * 10) / 10);
 
+/**
+ * A fraction from 0 to 1 as a percentage rounded to one decimal. Rounds
+ * `fraction * 1000` in one step: `formatRate(fraction * 100)` would round
+ * twice and can differ (23/80 is 28.8%, not 28.7%).
+ */
+export const formatFraction = (fraction: number): string =>
+	formatPercent(Math.round(fraction * 1000) / 10);
+
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 function table(rows: readonly (readonly string[])[]): string[] {
@@ -467,7 +475,7 @@ export function formatReport(report: Report): string {
 			...report.scorers.map((s) => [
 				s.scorer,
 				`${s.passed}/${s.passed + s.failed}`,
-				s.rate === null ? "-" : formatPercent(Math.round(s.rate * 1000) / 10),
+				s.rate === null ? "-" : formatFraction(s.rate),
 				String(s.not_applicable),
 			]),
 		]).map((line) => `  ${line}`),

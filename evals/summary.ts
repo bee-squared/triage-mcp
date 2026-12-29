@@ -6,6 +6,7 @@ import { z } from "zod";
 import { EVAL_TRACE_ROOT } from "./env.js";
 import {
 	failingScorers,
+	formatFraction,
 	formatRate,
 	type Report,
 	trialFailure,
@@ -22,10 +23,17 @@ import {
 /** First line of every summary, so the workflow can find and update its comment. */
 export const COMMENT_MARKER = "<!-- triage-mcp:eval-summary -->";
 
-/** The most failed trials listed, to stay well under GitHub's 65,536-character comment limit. */
+/** The most failed trials listed. */
 export const MAX_FAILED_TRIALS = 20;
 
-/** The longest reason shown for one failed trial. */
+/**
+ * The longest summary written, in characters. GitHub rejects comments over
+ * 65,536; the rest is headroom. {@link formatSummary} keeps to it whatever
+ * the report holds.
+ */
+export const MAX_SUMMARY_LENGTH = 60_000;
+
+/** The longest reason shown for one failed trial, counted after escaping. */
 const MAX_REASON_LENGTH = 300;
 
 // ---------- Reading report.json ----------
@@ -104,24 +112,22 @@ export type LoadedReport =
 	| { readonly kind: "missing"; readonly reason: string };
 
 /**
- * The newest run directory under `root` that holds a `report.json`. Run
+ * The `report.json` path of the newest run directory under `root`, whether
+ * or not the file exists, or undefined when there is no run. Run
  * directories are named by ISO time (env.ts `runDirFor`), so the name sorts
- * by start time.
+ * by start time. A newest run that stopped before writing its report is not
+ * skipped for an older one: that older report could read as passing.
  */
 export async function latestReportPath(
 	root: string = EVAL_TRACE_ROOT,
 ): Promise<string | undefined> {
 	if (!existsSync(root)) return undefined;
-	const dirs = (await readdir(root, { withFileTypes: true }))
+	const newest = (await readdir(root, { withFileTypes: true }))
 		.filter((d) => d.isDirectory())
 		.map((d) => d.name)
 		.sort()
-		.reverse();
-	for (const dir of dirs) {
-		const path = join(root, dir, "report.json");
-		if (existsSync(path)) return path;
-	}
-	return undefined;
+		.at(-1);
+	return newest === undefined ? undefined : join(root, newest, "report.json");
 }
 
 /**
@@ -133,25 +139,33 @@ export async function loadReport(
 	root: string = EVAL_TRACE_ROOT,
 ): Promise<LoadedReport> {
 	let file: string | undefined;
-	if (path === undefined) {
-		file = await latestReportPath(root);
-		if (file === undefined) {
-			return {
-				kind: "missing",
-				reason: `No run under ${root} has a report.json.`,
-			};
+	try {
+		if (path === undefined) {
+			file = await latestReportPath(root);
+			if (file === undefined) {
+				return { kind: "missing", reason: `There is no run under ${root}.` };
+			}
+		} else {
+			file =
+				existsSync(path) && statSync(path).isDirectory()
+					? join(path, "report.json")
+					: path;
 		}
-	} else {
-		file =
-			existsSync(path) && statSync(path).isDirectory()
-				? join(path, "report.json")
-				: path;
+	} catch (error) {
+		// An unreadable trace folder, say: still give the fallback summary.
+		return {
+			kind: "missing",
+			reason: `Couldn't look for a report: ${(error as Error).message}`,
+		};
 	}
 	let text: string;
 	try {
 		text = await readFile(file, "utf8");
 	} catch {
-		return { kind: "missing", reason: `${file} doesn't exist.` };
+		return {
+			kind: "missing",
+			reason: `${file} doesn't exist: the run stopped before writing its report.`,
+		};
 	}
 	let json: unknown;
 	try {
@@ -212,25 +226,40 @@ export function buildBadge(loaded: LoadedReport): Badge {
 
 // ---------- Markdown ----------
 
+/** How each risky character is written; every other character stays. */
+const ESCAPES: Readonly<Record<string, string>> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	"@": "&#64;",
+	"`": "&#96;",
+	"\\": "\\\\",
+	"[": "\\[",
+	"]": "\\]",
+	"|": "\\|",
+};
+
 /**
  * Makes text from a trial safe inside a Markdown table cell or list item.
- * Reasons can quote the model's answer, so HTML, pipes, line breaks and
- * `@mentions` (which would notify real GitHub users) are neutralized, and
- * long text is cut.
+ * Reasons can quote the model's answer, so HTML, links and images, pipes,
+ * line breaks and `@mentions` (which would notify real GitHub users) are
+ * neutralized. Each character is escaped on its own, so a backslash in the
+ * text can't cancel the escape that follows it (`\[x](u)` stays inert).
+ * The result is at most `max` characters: it is cut after escaping, only
+ * between whole escapes. Bare URLs still autolink.
  */
 export function escapeMarkdown(
 	text: string,
 	max: number = MAX_REASON_LENGTH,
 ): string {
 	const flat = text.replace(/\s+/g, " ").trim();
-	const cut = flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-	return cut
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/\|/g, "\\|")
-		.replace(/@/g, "&#64;")
-		.replace(/`/g, "&#96;");
+	let out = "";
+	for (const char of flat) {
+		const piece = ESCAPES[char] ?? char;
+		if (out.length + piece.length > max - 1) return `${out}…`;
+		out += piece;
+	}
+	return out;
 }
 
 function markdownTable(rows: readonly (readonly string[])[]): string[] {
@@ -327,7 +356,7 @@ export function formatSummary(
 			...report.scorers.map((s) => [
 				`\`${escapeMarkdown(s.scorer)}\``,
 				`${s.passed}/${s.passed + s.failed}`,
-				s.rate === null ? "-" : formatRate(s.rate * 100),
+				s.rate === null ? "-" : formatFraction(s.rate),
 				String(s.not_applicable),
 			]),
 		]),
@@ -335,22 +364,60 @@ export function formatSummary(
 
 	const failed = report.cases.flatMap((c) => c.trials.filter((t) => !t.passed));
 	if (failed.length > 0) {
-		const shown = failed.slice(0, MAX_FAILED_TRIALS);
-		lines.push(
+		const open = [
 			"",
 			`<details><summary>Failed trials (${failed.length})</summary>`,
 			"",
-			...shown.map(
-				(t) =>
-					`- \`${escapeMarkdown(t.case_id)}\` trial ${t.trial}: ${escapeMarkdown(trialFailure(t)) || "failed"}`,
-			),
-		);
-		if (failed.length > shown.length) {
-			lines.push(`- ${failed.length - shown.length} more in \`report.json\`.`);
+		];
+		const close = ["", "</details>"];
+		// Room for the list: the budget minus everything else, including
+		// the closing tag and the longest "more" line.
+		const moreLine = (n: number) => `- ${n} more in \`report.json\`.`;
+		let room =
+			MAX_SUMMARY_LENGTH -
+			joinedLength([...lines, ...open, ...close]) -
+			moreLine(failed.length).length -
+			1;
+		const shown: string[] = [];
+		for (const t of failed.slice(0, MAX_FAILED_TRIALS)) {
+			const line = `- \`${escapeMarkdown(t.case_id, 100)}\` trial ${t.trial}: ${escapeMarkdown(trialFailure(t)) || "failed"}`;
+			if (line.length + 1 > room) break;
+			shown.push(line);
+			room -= line.length + 1;
 		}
-		lines.push("", "</details>");
+		lines.push(...open, ...shown);
+		if (failed.length > shown.length) {
+			lines.push(moreLine(failed.length - shown.length));
+		}
+		lines.push(...close);
 	}
-	return `${lines.join("\n")}\n`;
+	return capSummary(lines);
+}
+
+/** Length of `lines` joined with newlines, plus the final newline. */
+const joinedLength = (lines: readonly string[]): number =>
+	lines.reduce((n, line) => n + line.length + 1, 0);
+
+/**
+ * Joins the summary and, as a last guard, keeps it under
+ * {@link MAX_SUMMARY_LENGTH}: whole lines are dropped from the end and a
+ * notice added. Only a report with very many cases gets here; the failed
+ * trials list keeps to the budget on its own.
+ */
+function capSummary(lines: readonly string[]): string {
+	if (joinedLength(lines) <= MAX_SUMMARY_LENGTH) return `${lines.join("\n")}\n`;
+	const notice = [
+		"",
+		"_Summary cut to fit a GitHub comment: see `report.json` in the workflow run._",
+	];
+	const kept: string[] = [];
+	let length = joinedLength(notice);
+	for (const line of lines) {
+		if (length + line.length + 1 > MAX_SUMMARY_LENGTH) break;
+		kept.push(line);
+		length += line.length + 1;
+	}
+	return `${[...kept, ...notice].join("\n")}\n`;
 }
 
 // ---------- CLI ----------

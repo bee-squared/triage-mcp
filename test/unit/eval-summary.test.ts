@@ -3,7 +3,12 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildReport, type EvaliteOutput } from "../../evals/report.js";
+import {
+	buildReport,
+	type EvaliteOutput,
+	formatReport,
+	type Report,
+} from "../../evals/report.js";
 import {
 	BADGE_LABEL,
 	buildBadge,
@@ -14,6 +19,7 @@ import {
 	latestReportPath,
 	loadReport,
 	MAX_FAILED_TRIALS,
+	MAX_SUMMARY_LENGTH,
 	main,
 } from "../../evals/summary.js";
 import sample from "../fixtures/evalite-output.json" with { type: "json" };
@@ -187,6 +193,76 @@ describe("formatSummary", () => {
 		expect(text).toContain("- 5 more in `report.json`.");
 	});
 
+	it("rounds scorer rates as the terminal scorecard does", () => {
+		const report: Report = {
+			...passing(),
+			scorers: [
+				{
+					scorer: "claims",
+					passed: 23,
+					failed: 57,
+					not_applicable: 0,
+					rate: 23 / 80,
+				},
+			],
+		};
+		expect(formatSummary(loaded(report))).toContain(
+			"| `claims` | 23/80 | 28.8% | 0 |",
+		);
+		expect(formatReport(report)).toMatch(/claims\s+23\/80\s+28\.8%/);
+	});
+
+	it(`stays under ${MAX_SUMMARY_LENGTH} characters with long, entity-heavy failures`, () => {
+		const report = spendLimited();
+		const s4 = report.cases.find((c) => c.case_id === "s4-is-billing-v2-down");
+		if (!s4) throw new Error("no S4 case");
+		const heavy = "@&<>|".repeat(2000);
+		const trial = {
+			...(s4.trials[0] as (typeof s4.trials)[number]),
+			case_id: `case-${"@".repeat(3000)}`,
+			error: heavy,
+		};
+		const many: Report = {
+			...report,
+			// Enough cases that the tables alone overflow the budget.
+			cases: Array.from({ length: 400 }, (_, i) => ({
+				...s4,
+				case_id: `case-${i}-${"@".repeat(200)}`,
+				trials: [{ ...trial, trial: i + 1 }],
+			})),
+			failures: [heavy],
+		};
+		const text = formatSummary(loaded(many));
+		expect(text.length).toBeLessThanOrEqual(MAX_SUMMARY_LENGTH);
+		expect(text.startsWith(COMMENT_MARKER)).toBe(true);
+		expect(text).toMatch(/Summary cut to fit a GitHub comment/);
+	});
+
+	it("drops failed trials that don't fit, and says how many", () => {
+		const report = spendLimited();
+		const s4 = report.cases.find((c) => c.case_id === "s4-is-billing-v2-down");
+		if (!s4) throw new Error("no S4 case");
+		const long: Report = {
+			...report,
+			// Padding that leaves room for only a few trial lines.
+			failures: Array.from({ length: 190 }, () => "&".repeat(300)),
+			cases: [
+				{
+					...s4,
+					trials: Array.from({ length: 20 }, (_, i) => ({
+						...(s4.trials[0] as (typeof s4.trials)[number]),
+						trial: i + 1,
+						error: "&".repeat(300),
+					})),
+				},
+			],
+		};
+		const text = formatSummary(loaded(long));
+		expect(text.length).toBeLessThanOrEqual(MAX_SUMMARY_LENGTH);
+		expect(text).toMatch(/- \d+ more in `report\.json`\.\n\n<\/details>\n$/);
+		expect(text).not.toContain("Summary cut");
+	});
+
 	it("explains a missing report instead of failing", () => {
 		const text = formatSummary(
 			{ kind: "missing", reason: "No run has a report.json." },
@@ -209,6 +285,27 @@ describe("escapeMarkdown", () => {
 	it("escapes entities before adding its own", () => {
 		expect(escapeMarkdown("a & b `c`")).toBe("a &amp; b &#96;c&#96;");
 	});
+
+	it("disarms links and images, even after a backslash", () => {
+		expect(escapeMarkdown("[click](https://example.test/x)")).toBe(
+			"\\[click\\](https://example.test/x)",
+		);
+		expect(escapeMarkdown("![x](https://example.test/p.png)")).toBe(
+			"!\\[x\\](https://example.test/p.png)",
+		);
+		// The text's own backslash is doubled, so the bracket stays escaped.
+		expect(escapeMarkdown("\\[click](u)")).toBe("\\\\\\[click\\](u)");
+		expect(escapeMarkdown("\\![x](u)")).toBe("\\\\!\\[x\\](u)");
+	});
+
+	it("cuts after escaping, between whole escapes", () => {
+		const out = escapeMarkdown("@".repeat(500));
+		expect(out.length).toBeLessThanOrEqual(300);
+		expect(out).toMatch(/^(&#64;)+…$/);
+		// Room for one more character, not a whole entity: it is left out.
+		expect(escapeMarkdown("a<b", 5)).toBe("a…");
+		expect(escapeMarkdown("a[b", 4)).toBe("a\\[…");
+	});
 });
 
 describe("loadReport", () => {
@@ -225,7 +322,7 @@ describe("loadReport", () => {
 		}
 	});
 
-	it("defaults to the newest run that has a report", async () => {
+	it("defaults to the newest run", async () => {
 		const root = await tempRoot();
 		await writeRun(root, "2026-12-01T10-00-00-000Z", spendLimited());
 		const { path } = await writeRun(
@@ -233,18 +330,42 @@ describe("loadReport", () => {
 			"2026-12-02T10-00-00-000Z",
 			passing(),
 		);
-		// Newer, but the run stopped before writing a report.
-		await mkdir(join(root, "2026-12-03T10-00-00-000Z"));
 		expect(await latestReportPath(root)).toBe(path);
 		const result = await loadReport(undefined, root);
 		expect(result.kind === "report" && result.path).toBe(path);
+	});
+
+	it("never falls back to an older report when the newest run has none", async () => {
+		const root = await tempRoot();
+		await writeRun(root, "2026-12-02T10-00-00-000Z", passing());
+		// Newer, but the run stopped before writing its report.
+		const newest = join(root, "2026-12-03T10-00-00-000Z");
+		await mkdir(newest);
+		expect(await latestReportPath(root)).toBe(join(newest, "report.json"));
+		const result = await loadReport(undefined, root);
+		expect(result).toMatchObject({
+			kind: "missing",
+			reason: expect.stringMatching(/stopped before writing its report/),
+		});
+		expect(buildBadge(result).color).toBe("lightgrey");
+	});
+
+	it("gives a missing result when the trace folder can't be read", async () => {
+		const root = await tempRoot();
+		// A file where the folder should be: readdir throws ENOTDIR.
+		const file = join(root, "not-a-dir");
+		await writeFile(file, "", "utf8");
+		expect(await loadReport(undefined, file)).toMatchObject({
+			kind: "missing",
+			reason: expect.stringMatching(/^Couldn't look for a report: /),
+		});
 	});
 
 	it("reports a missing root, file, bad JSON or the wrong shape", async () => {
 		const root = await tempRoot();
 		expect(await loadReport(undefined, join(root, "nope"))).toMatchObject({
 			kind: "missing",
-			reason: expect.stringMatching(/has a report\.json/),
+			reason: expect.stringMatching(/There is no run under/),
 		});
 		expect(await loadReport(join(root, "none.json"), root)).toMatchObject({
 			kind: "missing",
@@ -303,7 +424,7 @@ describe("main", () => {
 		const badge = join(root, "badge.json");
 		expect(await main(["--badge", badge], { ...io, traceRoot: root })).toBe(0);
 		expect(io.out()).toContain("## Evals: no result");
-		expect(io.err()).toMatch(/has a report\.json/);
+		expect(io.err()).toMatch(/There is no run under/);
 		expect(JSON.parse(await readFile(badge, "utf8")).color).toBe("lightgrey");
 	});
 
