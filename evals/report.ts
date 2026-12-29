@@ -371,8 +371,20 @@ export const exitCodeFor = (report: Report): number => (report.passed ? 0 : 1);
 // No color: the words PASS and FAIL carry the meaning (NFR: readable without
 // color), and the same text works in a terminal, a CI log or a PR comment.
 
-const formatPercent = (value: number): string =>
+export const formatPercent = (value: number): string =>
 	`${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+
+/** A rate from 0 to 100 rounded to one decimal, as the scorecard shows it. */
+export const formatRate = (percent: number): string =>
+	formatPercent(Math.round(percent * 10) / 10);
+
+/**
+ * A fraction from 0 to 1 as a percentage rounded to one decimal. Rounds
+ * `fraction * 1000` in one step: `formatRate(fraction * 100)` would round
+ * twice and can differ (23/80 is 28.8%, not 28.7%).
+ */
+export const formatFraction = (fraction: number): string =>
+	formatPercent(Math.round(fraction * 1000) / 10);
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
@@ -404,6 +416,23 @@ export function trialFailure(trial: TrialResult): string {
 	return parts.join("; ");
 }
 
+/**
+ * The scorers that failed in a case, with how many trials each failed, as
+ * `root_cause (2), not run (1)`. Empty when nothing failed.
+ */
+export function failingScorers(c: CaseResult): string {
+	const failing = new Map<string, number>();
+	for (const t of c.trials) {
+		if (t.run_status === null)
+			failing.set("not run", (failing.get("not run") ?? 0) + 1);
+		for (const s of t.scores) {
+			if (s.status === "fail")
+				failing.set(s.scorer, (failing.get(s.scorer) ?? 0) + 1);
+		}
+	}
+	return [...failing].map(([name, n]) => `${name} (${n})`).join(", ");
+}
+
 export function formatReport(report: Report): string {
 	const lines: string[] = [];
 	const trialCounts = new Set(report.cases.map((c) => c.trials.length));
@@ -418,20 +447,11 @@ export function formatReport(report: Report): string {
 		...table([
 			["", "Case", "Trials", "Failing scorers"],
 			...report.cases.map((c) => {
-				const failing = new Map<string, number>();
-				for (const t of c.trials) {
-					if (t.run_status === null)
-						failing.set("not run", (failing.get("not run") ?? 0) + 1);
-					for (const s of t.scores) {
-						if (s.status === "fail")
-							failing.set(s.scorer, (failing.get(s.scorer) ?? 0) + 1);
-					}
-				}
 				return [
 					c.passed ? "PASS" : "FAIL",
 					c.case_id,
 					`${c.passed_trials}/${c.trials.length}`,
-					[...failing].map(([name, n]) => `${name} (${n})`).join(", ") || "-",
+					failingScorers(c) || "-",
 				];
 			}),
 		]).map((line) => `  ${line}`),
@@ -455,7 +475,7 @@ export function formatReport(report: Report): string {
 			...report.scorers.map((s) => [
 				s.scorer,
 				`${s.passed}/${s.passed + s.failed}`,
-				s.rate === null ? "-" : formatPercent(Math.round(s.rate * 1000) / 10),
+				s.rate === null ? "-" : formatFraction(s.rate),
 				String(s.not_applicable),
 			]),
 		]).map((line) => `  ${line}`),
@@ -476,7 +496,7 @@ export function formatReport(report: Report): string {
 	const cost = `$${report.cost_usd.toFixed(4)}${unpriced.length > 0 ? ` (${unpriced.join("; ")})` : ""}`;
 	lines.push(
 		"",
-		`Overall  ${report.passed_cases}/${report.cases.length} cases passed (${formatPercent(Math.round(report.pass_rate * 10) / 10)}), threshold ${report.threshold}%`,
+		`Overall  ${report.passed_cases}/${report.cases.length} cases passed (${formatRate(report.pass_rate)}), threshold ${report.threshold}%`,
 		`Cost     ${cost} over ${report.trials} trial${report.trials === 1 ? "" : "s"}`,
 		`Latency  ${report.latency_ms === null ? "no trials ran" : `p50 ${seconds(report.latency_ms.p50)}, p95 ${seconds(report.latency_ms.p95)} per trial`}`,
 		"",

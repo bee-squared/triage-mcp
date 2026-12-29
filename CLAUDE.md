@@ -17,6 +17,7 @@ MCP server that lets an AI assistant triage outages for "Fernhill", a fictional 
 - `pnpm triage "<question>"` - run the CLI agent (`--model`, `--scenario`, `--help`; needs ANTHROPIC_API_KEY, costs money; traces go to `.traces/`)
 - `pnpm eval` - run the eval suite and print the scorecard (`--filter`, `--model`, `--threshold`, `--max-cost`, `--help`; needs ANTHROPIC_API_KEY, costs money, capped at $0.10 per run; paused until PR 19, see Evals). Traces and `report.json` go to `.traces/eval/<run>/`
 - `pnpm eval:ui` - run the eval suite in watch mode with Evalite's UI (`evalite watch`; costs money on every rerun, $0.10 cap per session; paused until PR 19)
+- `pnpm eval:summary [report.json or run dir]` - Markdown summary (PR comment) and shields.io badge JSON from a run's `report.json`, newest run by default (`--markdown`, `--badge`, `--run-url`, `--help`; free, no API calls; exit 0 written, 1 can't write, 2 bad args). Meant for the proposed `evals` CI workflow, which isn't installed: a maintainer must first add the draft from PR #41 as `.github/workflows/evals.yml`
 
 Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 
@@ -34,7 +35,7 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 - `scripts/` - `smoke.ts` (`pnpm smoke`) and `mcp-smoke.ts` (`pnpm mcp-smoke`), each with its logic in a `*-check.ts` file
 - `src/agent/` - the agent loop, MCP bridge, system prompt, traces and pricing (shared by the CLI and evals; never fork it)
 - `src/cli/` - the `pnpm triage` CLI (`triage-cli.ts` holds the logic, `triage.ts` is the entry point)
-- `evals/` - cases with answer keys, scorers, `triage.eval.ts`, and the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger)
+- `evals/` - cases with answer keys, scorers, `triage.eval.ts`, the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger), and `summary.ts` (`pnpm eval:summary`, entry `summary-main.ts`)
 - `test/unit/`, `test/integration/`
 
 ## Rules

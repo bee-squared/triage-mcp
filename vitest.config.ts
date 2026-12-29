@@ -21,7 +21,7 @@ export default defineConfig({
 				"src/transports/{stdio,http}.ts",
 				"src/cli/triage.ts",
 				"scripts/{smoke,mcp-smoke}.ts",
-				"evals/main.ts",
+				"evals/{main,summary-main}.ts",
 				// Evalite runs these, not Vitest; they cost money.
 				"evals/**/*.eval.ts",
 			],

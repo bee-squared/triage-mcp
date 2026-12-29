@@ -2,6 +2,24 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-29: Run evals in CI behind a switch, and publish the summary and badge from `report.json`
+
+**Context:** PR 18b adds the `evals` workflow (FR-44, FR-46, PRD CI/CD table): path-filtered PR runs, nightly and manual runs, a PR comment, an artifact, and badge JSON on a `badges` branch. Paid eval runs are paused until PR 19 and capped at $0.10 (2026-12-01), and the agent account can't push `.github/workflows`, so the workflow is drafted in the PR description for a maintainer to add.
+
+**Decision:**
+
+- **Off until switched on:** every step after the first is skipped unless the repository variable `EVALS_ENABLED` is `true`. Adding the workflow and the `ANTHROPIC_API_KEY` secret then spends nothing until the user decides, which keeps the pause intact. A variable, not the secret's presence, is the switch, so the key can be set up ahead of time.
+- **The job always runs; a step decides whether to spend.** GitHub's `paths` filter skips the whole workflow, and a required check whose workflow never starts stays pending forever. So the first step compares the PR's base and head and sets `run`; a skipped run still reports success with the reason in the job summary. Changes under `src/`, `fixtures/`, `evals/`, `evalite.config.ts`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` or the workflow itself count; docs and other CI files don't.
+- **PRs without the key are skipped, not failed:** fork and Dependabot PRs get no Actions secrets. On `main` (nightly, manual) a missing key fails the run with `pnpm eval`'s own message.
+- **`pnpm eval:summary` (`evals/summary.ts`) only formats.** It reads `report.json` (validated with Zod, checked against the `Report` type at compile time) from a path or the newest run directory. If the newest run has no report it says so, rather than reading an older run's report that could show a pass. It writes Markdown and a shields.io endpoint badge, and exits 0 whenever it wrote them, even for a failed run or a missing report. `pnpm eval`'s exit code stays the only gate; the workflow keeps it, runs the summary, upload and comment, and applies it in the last step.
+- **One comment per PR, updated in place,** found by a marker on its first line and by the `github-actions[bot]` author, so a user's comment quoting the marker isn't overwritten. Reasons from trials can quote the model's answer, so they are flattened and escaped one character at a time: HTML, `[`, `]` and `\` (links and images, with a backslash unable to cancel the next escape), `|`, backticks and `@` (which would notify real users). The 300-character cut comes after escaping, between whole escapes. At most 20 failed trials are listed, and only as many as fit a 60,000-character budget for the whole summary (GitHub rejects comments over 65,536); a last guard drops lines from the end with a notice if the tables alone overflow. Bare URLs still autolink.
+- **Badge from full runs on `main` only** (nightly, or manual without a filter): a PR or filtered run doesn't speak for the suite. The `badge` job is separate and alone gets `contents: write`; the eval job, which runs PR code with the API key, can only read contents and write PR comments. Colors: green passed, orange spend limit, red any other failure, grey no report.
+- **Artifact:** `.traces/eval/` plus the summary, 30 days. `upload-artifact` v4 leaves hidden directories out by default, so `include-hidden-files` is set.
+
+**Trade-off:** while the cap stands, every full run stops on the spend limit, so turning `EVALS_ENABLED` on before the revert gives a failing nightly (about $0.10 a night) and fails every PR that touches agent code. Nightly runs after the revert cost about $130 a month by the plan's unmeasured estimate. The path filter is a heuristic: a change to `tsconfig.json` or `vitest.config.ts` doesn't trigger a run. A cancelled run (a new push to the PR) still pays for the requests it made.
+
+**Revisit when:** the cap is reverted (turn on `EVALS_ENABLED`, then mark `evals` required), nightly spend is too high (weekly, or Haiku), or PR comments get noisy (comment only on failure).
+
 ## 2026-12-17: Gate CI on coverage, an Inspector smoke check and a dependency audit
 
 **Context:** PR 18a adds the PRD's remaining CI gates (FR-43, the CI/CD table's `quality`, `mcp-smoke` and `security` jobs) and the NFRs behind them: at least 90% line coverage of the domain and tool layers, 0 secrets in the repository, and 0 open high or critical advisories on `main`. The agent account can't push `.github/workflows`, so this PR holds everything the jobs call, and the workflow files are added by hand from the PR description.
