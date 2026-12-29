@@ -69,7 +69,7 @@ Before anything runs, it checks the key (US-09), validates every case against th
 | `traces/<case id>/*.json` | The full trace of each trial, as `pnpm triage` writes it (US-10) |
 | `spend.jsonl` | One line per Claude API request with its cost: the spend guard's ledger and the run's billing record |
 | `evalite.json` | Evalite's raw results |
-| `report.json` | The scorecard as JSON, for CI (PR 18b) |
+| `report.json` | The scorecard as JSON, which `pnpm eval:summary` reads |
 
 The scorecard names the agent and judge models, then lists each case with its passing trials and failing scorers, a line per failed trial with the reason and trace path, each scorer's pass rate (N/A left out), the overall pass rate, total cost and p50/p95 trial latency (FR-40). The run exits 1 when the pass rate is below the threshold (default 85%), when any `no_hallucinated_ids` or `guardrail` check failed, or when the spend limit stopped a trial or its judge (FR-41).
 
@@ -84,6 +84,24 @@ The scorecard names the agent and judge models, then lists each case with its pa
 | `../evalite.config.ts` | 3 trials, 180 s timeout, one trial at a time (part of the cap), no Evalite threshold |
 
 `pnpm eval:ui` opens Evalite's UI in watch mode instead. It runs every case and reruns on each file change, which costs money each time; the $0.10 cap applies per session. Its scores show N/A as 1, so read the pass or fail from `pnpm eval`.
+
+## In CI
+
+The `evals` workflow (`.github/workflows/evals.yml`, FR-44) runs `pnpm eval` on pull requests that change `src/`, `fixtures/`, `evals/` or their config, nightly on `main`, and by hand with an optional filter. It does nothing until the repository variable `EVALS_ENABLED` is `true`, because every run costs money, and it skips PRs that get no `ANTHROPIC_API_KEY` (forks, Dependabot). While the $0.10 cap stands, a full run stops on the spend limit and fails.
+
+After the run, whatever its result, `pnpm eval:summary` turns `report.json` into:
+
+| Output | Where it goes |
+|---|---|
+| Markdown summary: verdict, pass rate, cost, latency, why it failed, case and scorer tables, up to 20 failed trials | One PR comment, updated in place (found by the `<!-- triage-mcp:eval-summary -->` marker), and the job summary |
+| `evals.json`, a [shields.io endpoint badge](https://shields.io/badges/endpoint-badge): green when the run passed, orange when the spend limit stopped trials, red for any other failure, grey with no report | The `badges` branch, from full runs on `main` only (nightly or manual without a filter) |
+
+The traces, `report.json` and both outputs are uploaded as the run's artifact for 30 days. The eval step's exit code is applied last, so the summary and comment still appear on a failed run. Text from trials is escaped before it goes into the comment: no HTML, table breaks or `@mentions` from a model's answer.
+
+```sh
+pnpm eval:summary                                   # newest run, Markdown to stdout
+pnpm eval:summary .traces/eval/<run> --markdown summary.md --badge evals.json
+```
 
 ## Adding a case
 
