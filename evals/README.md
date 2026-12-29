@@ -85,18 +85,22 @@ The scorecard names the agent and judge models, then lists each case with its pa
 
 `pnpm eval:ui` opens Evalite's UI in watch mode instead. It runs every case and reruns on each file change, which costs money each time; the $0.10 cap applies per session. Its scores show N/A as 1, so read the pass or fail from `pnpm eval`.
 
-## In CI
+## In CI (proposed)
 
-The `evals` workflow (`.github/workflows/evals.yml`, FR-44) runs `pnpm eval` on pull requests that change `src/`, `fixtures/`, `evals/` or their config, nightly on `main`, and by hand with an optional filter. It does nothing until the repository variable `EVALS_ENABLED` is `true`, because every run costs money, and it skips PRs that get no `ANTHROPIC_API_KEY` (forks, Dependabot). While the $0.10 cap stands, a full run stops on the spend limit and fails.
+**Not installed yet.** This repository has no `.github/workflows/evals.yml`: the agent account can't push workflow files, so the workflow is drafted in the description of PR #41. Until a maintainer adds that file, nothing below runs, and setting `EVALS_ENABLED` does nothing. Only `pnpm eval:summary` exists today, and it runs locally.
 
-After the run, whatever its result, `pnpm eval:summary` turns `report.json` into:
+Once installed, the `evals` workflow (FR-44) would run `pnpm eval` on pull requests that change `src/`, `fixtures/`, `evals/` or their config, nightly on `main`, and by hand with an optional filter. It would do nothing until the repository variable `EVALS_ENABLED` is `true`, because every run costs money, and it would skip PRs that get no `ANTHROPIC_API_KEY` (forks, Dependabot). While the $0.10 cap stands, a full run would stop on the spend limit and fail.
+
+After each run, whatever its result, the workflow would use `pnpm eval:summary` to turn `report.json` into:
 
 | Output | Where it goes |
 |---|---|
-| Markdown summary: verdict, pass rate, cost, latency, why it failed, case and scorer tables, up to 20 failed trials | One PR comment, updated in place (found by the `<!-- triage-mcp:eval-summary -->` marker), and the job summary |
+| Markdown summary: verdict, pass rate, cost, latency, why it failed, case and scorer tables, up to 20 failed trials, at most 60,000 characters in all | One PR comment, updated in place (found by the `<!-- triage-mcp:eval-summary -->` marker), and the job summary |
 | `evals.json`, a [shields.io endpoint badge](https://shields.io/badges/endpoint-badge): green when the run passed, orange when the spend limit stopped trials, red for any other failure, grey with no report | The `badges` branch, from full runs on `main` only (nightly or manual without a filter) |
 
-The traces, `report.json` and both outputs are uploaded as the run's artifact for 30 days. The eval step's exit code is applied last, so the summary and comment still appear on a failed run. Text from trials is escaped before it goes into the comment: no HTML, table breaks or `@mentions` from a model's answer.
+The traces, `report.json` and both outputs would be uploaded as the run's artifact for 30 days. The eval step's exit code is applied last, so the summary and comment still appear on a failed run. Text from trials is escaped before it goes into the comment: no HTML, links, images, table breaks or `@mentions` from a model's answer (bare URLs still autolink).
+
+With no path, `pnpm eval:summary` reads the newest run directory. If that run stopped before writing `report.json`, the summary says there is no result and the badge is grey; it never falls back to an older run's report, which could read as passing.
 
 ```sh
 pnpm eval:summary                                   # newest run, Markdown to stdout
