@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SCORER_NAMES } from "../../evals/scorers/index.js";
+import { JUDGE_SCORER_NAME } from "../../evals/scorers/judge.js";
 import { SCENARIO_IDS } from "../../src/domain/schemas.js";
 import { connect, type Harness } from "./harness.js";
 
@@ -96,32 +98,38 @@ describe("EVALS.md", () => {
 		expect(read("README.md")).toContain(`${total} cases in`);
 	});
 
-	it("lists the same scorers as evals/README.md, plus the judge", () => {
+	it("lists the scorers the evals run, in order, as evals/README.md does", () => {
 		const names = (text: string) =>
 			[...text.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]);
 		expect(names(section(evals, "## Scorers"))).toEqual([
-			...names(section(read("evals/README.md"), "## Scorers")),
-			"status_update",
+			...SCORER_NAMES,
+			JUDGE_SCORER_NAME,
 		]);
+		// evals/README.md covers the judge in its own section.
+		const reference = read("evals/README.md");
+		expect(names(section(reference, "## Scorers"))).toEqual([...SCORER_NAMES]);
 	});
 });
 
 describe("relative links", () => {
-	it.each(["README.md", "EVALS.md", "docs/API.md"])("resolve in %s", (path) => {
-		const links = [...read(path).matchAll(/\]\((?!https?:)([^)]+)\)/g)];
-		expect(links.length).toBeGreaterThan(0);
-		for (const [, link = ""] of links) {
-			const [file = "", anchor] = link.split("#");
-			const target = file === "" ? path : resolve(root, dirname(path), file);
-			expect(existsSync(resolve(root, target)), link).toBe(true);
-			if (anchor === undefined) continue;
-			const anchors = [...read(target).matchAll(/^#{1,6} (.+)$/gm)].map((m) =>
-				(m[1] ?? "")
-					.toLowerCase()
-					.replace(/[^\w\s-]/g, "")
-					.replace(/\s/g, "-"),
-			);
-			expect(anchors, link).toContain(anchor);
-		}
-	});
+	it.each(["README.md", "EVALS.md", "docs/API.md", "evals/README.md"])(
+		"resolve in %s",
+		(path) => {
+			const links = [...read(path).matchAll(/\]\((?!https?:)([^)]+)\)/g)];
+			expect(links.length).toBeGreaterThan(0);
+			for (const [, link = ""] of links) {
+				const [file = "", anchor] = link.split("#");
+				const target = file === "" ? path : resolve(root, dirname(path), file);
+				expect(existsSync(resolve(root, target)), link).toBe(true);
+				if (anchor === undefined) continue;
+				const anchors = [...read(target).matchAll(/^#{1,6} (.+)$/gm)].map((m) =>
+					(m[1] ?? "")
+						.toLowerCase()
+						.replace(/[^\w\s-]/g, "")
+						.replace(/\s/g, "-"),
+				);
+				expect(anchors, link).toContain(anchor);
+			}
+		},
+	);
 });

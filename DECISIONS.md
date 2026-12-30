@@ -12,7 +12,7 @@ Notable choices and departures from the PRD, newest first.
 - The README leads with a local Claude Code setup and gives the claude.ai steps with a `<your-project>` placeholder, because no hosted URL is recorded in the repository.
 - The transcript link is gone: transcripts (FR-51, P1) don't exist yet. So is the Haiku row (FR-42, P1).
 - `EVALS.md` explains the design and `evals/README.md` stays the reference, to keep one place for each detail.
-- `test/integration/docs.test.ts` compares the docs with the running server and the eval cases: tool names, inputs, top-level outputs, resources, prompt, scenarios, scorers, case counts and relative links.
+- `test/integration/docs.test.ts` compares the docs with the running server, the eval cases and the scorers the evals run: tool names, inputs, top-level outputs, resources, prompt, scenarios, scorers, case counts and relative links.
 
 **Trade-off:** FR-46 and the scorecard part of FR-48 stay open, and the README's main claim is unproven until the cap is lifted. The test checks that names are present, not that the prose is right.
 
