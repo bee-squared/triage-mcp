@@ -112,6 +112,7 @@ pnpm eval:summary .traces/eval/<run> --markdown summary.md --badge evals.json
 1. Add it to the scenario's file, with an ID that starts with the scenario number.
 2. Write IDs in patterns literally (in JSON, `"\\bINC-0142\\b"`), so the integrity check can find them.
 3. Add a good and a bad answer for any new pattern to `test/unit/eval-integrity.test.ts`.
-4. Run `pnpm test`, then, with approval, `pnpm eval --filter <case id>`.
+4. Update the case counts, as [EVALS.md](../EVALS.md#add-a-case) lists. A new scenario has [more steps](../EVALS.md#add-a-scenario).
+5. Run `pnpm test`, then, with approval, `pnpm eval --filter <case id>`.
 
 Never edit a key to make a failing case pass. Fix the tool, description or fixture, or record in `DECISIONS.md` why the key was wrong.

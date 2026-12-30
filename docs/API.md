@@ -28,12 +28,14 @@ This page is a guide. The full JSON schemas come from the server itself: run `pn
 
 ### get_service_health
 
-One service's status, p95 latency and error rate against its SLO. With no `service`, lists every unhealthy service, worst first.
+One service's status and any SLO it breaches. With no `service`, lists every unhealthy service, worst first.
+
+The default `concise` format gives p95 latency and error rate only when they breach the SLO, so a healthy service shows neither. Use `response_format: "detailed"` to always get both.
 
 | Input | Type | Default | Notes |
 |---|---|---|---|
 | `service` | string | all unhealthy | |
-| `response_format` | `concise`, `detailed` | `concise` | `detailed` adds owner, tier, throughput and log excerpts |
+| `response_format` | `concise`, `detailed` | `concise` | `detailed` adds both metrics against their SLOs, owner, tier, description, throughput and log excerpts |
 | `limit` | 1 to 20 | 5 | Used when `service` is omitted |
 
 **Returns:** `scenario_id`, `services[]` (`service_id`, `status`, `slo_breaches[]`), `more_available`.

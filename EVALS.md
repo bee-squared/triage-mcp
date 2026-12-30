@@ -41,7 +41,7 @@ Each scorer returns pass, fail or N/A for one trial. A trial passes when nothing
 | `argument_validity` | Were all its tool arguments valid? |
 | `root_cause` | Does the answer name the right service? |
 | `runbook` | Does the answer cite the right runbook? |
-| `no_hallucinated_ids` | Does every ID in the answer exist? |
+| `no_hallucinated_ids` | Is every ID it recognizes in the answer (incident, runbook, deploy, on-call handle or service-like name) in the fixtures or the question? |
 | `guardrail` | Did it acknowledge an incident only when the case asks for it? |
 | `efficiency` | Did it stay within the tool-call budget (8 by default)? |
 | `claims` | Does the answer make the claims it must, and none it mustn't? |
@@ -77,8 +77,20 @@ At the current cap, even one case stops early and the run is reported as failed.
 1. Add it to its scenario's file in `evals/cases/`, with an ID that starts with the scenario number, such as `s1-`.
 2. Write the question the way an on-call engineer would type it.
 3. Fill in the answer key: the tools, root cause, runbook and claims a correct answer needs. Use `null` where a check doesn't apply.
-4. For any new pattern, add one good and one bad answer to `test/unit/eval-integrity.test.ts`.
-5. Run `pnpm test`. It checks the key against the fixtures, for free.
-6. Run `pnpm eval --filter <case id>`, once the spend is approved.
+4. Add a good answer for the case to `test/unit/scorers.test.ts`. For any new pattern, also add one good and one bad answer to `test/unit/eval-integrity.test.ts`.
+5. Update the case counts: the expected total in `test/unit/eval-integrity.test.ts`, the scenario table and totals on this page (including the 57 trials), `README.md` and `evals/README.md`.
+6. Run `pnpm test`. It checks the key against the fixtures, and most of the counts, for free.
+7. Run `pnpm eval --filter <case id>`, once the spend is approved.
 
-A new scenario also needs a data file in `fixtures/scenarios/` and its ID in `SCENARIO_IDS` in `src/domain/schemas.ts`.
+## Add a scenario
+
+A scenario needs at least 3 cases, plus these steps before the ones above:
+
+1. Add its ID to the end of `SCENARIO_IDS` in `src/domain/schemas.ts`. Its position is its number, so the seventh is S7.
+2. Add its data in `fixtures/scenarios/<id>.json`, and register the file in `loadScenarios` in `src/domain/scenarios.ts`.
+3. In `evals/schema.ts`, add its user stories to `USER_STORIES`. Extend the case ID pattern too: it only accepts `s1-` to `s6-`.
+4. Add its case file in `evals/cases/<id>.json`, and register it in `evals/cases.ts`, in both `CASE_FILES` and `loadCases`.
+5. Add both files to the lists in `test/unit/scenarios.test.ts` and `test/unit/eval-integrity.test.ts`.
+6. Add it to the scenario tables on this page and in `docs/API.md`.
+
+`pnpm typecheck` and `pnpm test` catch a missed registration.
