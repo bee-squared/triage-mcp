@@ -37,6 +37,7 @@ Before calling a task done: `pnpm check && pnpm typecheck && pnpm test`.
 - `src/cli/` - the `pnpm triage` CLI (`triage-cli.ts` holds the logic, `triage.ts` is the entry point)
 - `evals/` - cases with answer keys, scorers, `triage.eval.ts`, the `pnpm eval` runner (`run.ts`, `report.ts`, spend ledger), and `summary.ts` (`pnpm eval:summary`, entry `summary-main.ts`)
 - `test/unit/`, `test/integration/`
+- `README.md`, `EVALS.md` (eval design; `evals/README.md` is the reference), `docs/API.md` - `test/integration/docs.test.ts` fails when they miss a tool, input, scenario or scorer
 
 ## Rules
 

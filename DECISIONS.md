@@ -2,6 +2,32 @@
 
 Notable choices and departures from the PRD, newest first.
 
+## 2026-12-29: Publish the README without a score until one is measured, and test the docs against the server
+
+**Context:** PR 19 writes the README, `EVALS.md` and `docs/API.md` (FR-48 to FR-50). FR-46 and FR-48 ask for a real scorecard and a live pass-rate badge. The $0.10 cap (2026-12-01) covers about one trial of 57, the `evals` workflow isn't installed, and the `badges` branch doesn't exist.
+
+**Decision:**
+
+- The scorecard and the badge say "not measured yet". A partial run can show cost per trial but not a pass rate, so it won't fill the table. The badge is a static grey one: the endpoint badge would show an error until the `badges` branch exists.
+- The README leads with a local Claude Code setup and gives the claude.ai steps with a `<your-project>` placeholder, because no hosted URL is recorded in the repository.
+- The transcript link is gone: transcripts (FR-51, P1) don't exist yet. So is the Haiku row (FR-42, P1).
+- `EVALS.md` explains the design and `evals/README.md` stays the reference, to keep one place for each detail.
+- `test/integration/docs.test.ts` compares the docs with the running server, the eval cases and the scorers the evals run: tool names, inputs, top-level outputs, resources, prompt, scenarios, scorers, case counts and relative links.
+
+**Trade-off:** FR-46 and the scorecard part of FR-48 stay open, and the README's main claim is unproven until the cap is lifted. The test checks that names are present, not that the prose is right.
+
+**Revisit when:** the first full run finishes (fill in the table), the `badges` branch exists (switch to the endpoint badge, whose URL is in PR #41), or the demo is hosted (put its URL in the README).
+
+## 2026-12-29: Expose 8 tools, one per triage question
+
+**Context:** FR-8 fixes the MVP at 8 tools, and FR-50 asks for the reason. This entry records it after the fact. The alternative was one tool per record type and operation (list, get and search for services, teams, deploys, incidents, runbooks and shifts), which comes to about 20.
+
+**Decision:** each tool answers one question an on-call engineer asks: what is broken, what is connected to it, what changed, has it happened before, what caused it then, how to fix it, who to page, and record that someone is on it. Tools join data where the question needs it: `get_oncall` takes a service and finds its team, and `get_service_health` with no arguments lists only what is unhealthy.
+
+**Trade-off:** every tool's description is sent to the model with each request, so fewer tools cost fewer tokens and leave fewer similar names to confuse. In return, some questions have no direct tool, such as "list every team", though the `catalog://services` resource covers part of that. We haven't measured 8 tools against 20.
+
+**Revisit when:** evals show the model picking the wrong tool or making long chains of calls to answer one question. Adding a tool needs an entry here.
+
 ## 2026-12-29: Run evals in CI behind a switch, and publish the summary and badge from `report.json`
 
 **Context:** PR 18b adds the `evals` workflow (FR-44, FR-46, PRD CI/CD table): path-filtered PR runs, nightly and manual runs, a PR comment, an artifact, and badge JSON on a `badges` branch. Paid eval runs are paused until PR 19 and capped at $0.10 (2026-12-01), and the agent account can't push `.github/workflows`, so the workflow is drafted in the PR description for a maintainer to add.
